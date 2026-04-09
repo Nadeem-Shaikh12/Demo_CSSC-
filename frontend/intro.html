@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Cyber Security Student Club - Empowering the next generation of cybersecurity professionals">
+    <title>CSSC | Initializing...</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Share+Tech+Mono&family=Rajdhani:wght@300;400;500;600;700&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --neon-green: #00ff41;
+            --neon-cyan: #00f0ff;
+            --neon-blue: #0066ff;
+            --dark-bg: #0a0a0f;
+            --dark-surface: #0d1117;
+            --glow-green: 0 0 10px #00ff41, 0 0 20px #00ff41, 0 0 40px #00ff41;
+            --glow-cyan: 0 0 10px #00f0ff, 0 0 20px #00f0ff, 0 0 40px #00f0ff;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: var(--dark-bg);
+            font-family: 'Share Tech Mono', monospace;
+        }
+
+        /* ── CANVAS LAYERS ─────────────────────────────── */
+        #matrix-canvas,
+        #network-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        #network-canvas {
+            z-index: 1;
+        }
+
+        /* ── SCAN LINE OVERLAY ─────────────────────────── */
+        .scanline-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            pointer-events: none;
+            background: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 2px,
+                rgba(0, 255, 65, 0.015) 2px,
+                rgba(0, 255, 65, 0.015) 4px
+            );
+        }
+
+        .scanline-overlay::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: rgba(0, 255, 65, 0.08);
+            animation: scanline 3s linear infinite;
+        }
+
+        @keyframes scanline {
+            0% { top: -4px; }
+            100% { top: 100%; }
+        }
+
+        /* ── VIGNETTE ──────────────────────────────────── */
+        .vignette {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 3;
+            pointer-events: none;
+            background: radial-gradient(
+                ellipse at center,
+                transparent 40%,
+                rgba(0, 0, 0, 0.6) 100%
+            );
+        }
+
+        /* ── MAIN CONTENT ──────────────────────────────── */
+        .intro-container {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 1;
+            transition: opacity 0.8s ease-out;
+        }
+
+        .intro-container.fade-out {
+            opacity: 0;
+        }
+
+        /* ── HEX RING AROUND LOGO ──────────────────────── */
+        .logo-wrapper {
+            position: relative;
+            width: 160px;
+            height: 160px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 30px;
+            opacity: 0;
+            transform: scale(0.3);
+            animation: logoAppear 1s cubic-bezier(0.34, 1.56, 0.64, 1) 0.3s forwards;
+        }
+
+        @keyframes logoAppear {
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        /* Rotating ring */
+        .hex-ring {
+            position: absolute;
+            width: 160px;
+            height: 160px;
+            border-radius: 50%;
+            border: 2px solid transparent;
+            border-top-color: var(--neon-green);
+            border-right-color: var(--neon-cyan);
+            animation: spinRing 2s linear infinite;
+            filter: drop-shadow(0 0 6px var(--neon-green));
+        }
+
+        .hex-ring::before {
+            content: '';
+            position: absolute;
+            top: -4px; left: -4px;
+            width: calc(100% + 8px);
+            height: calc(100% + 8px);
+            border-radius: 50%;
+            border: 1px solid rgba(0, 255, 65, 0.15);
+            animation: spinRing 3s linear infinite reverse;
+        }
+
+        @keyframes spinRing {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Pulse ring */
+        .pulse-ring {
+            position: absolute;
+            width: 160px;
+            height: 160px;
+            border-radius: 50%;
+            border: 1px solid var(--neon-green);
+            opacity: 0;
+            animation: pulseExpand 2s ease-out 0.8s infinite;
+        }
+
+        @keyframes pulseExpand {
+            0% {
+                transform: scale(1);
+                opacity: 0.6;
+            }
+            100% {
+                transform: scale(1.8);
+                opacity: 0;
+            }
+        }
+
+        /* Glow behind logo */
+        .logo-glow {
+            position: absolute;
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(0,255,65,0.25) 0%, transparent 70%);
+            animation: glowPulse 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glowPulse {
+            0% { transform: scale(1); opacity: 0.5; }
+            100% { transform: scale(1.4); opacity: 1; }
+        }
+
+        /* Logo image */
+        .logo-img {
+            width: 90px;
+            height: 90px;
+            object-fit: contain;
+            position: relative;
+            z-index: 2;
+            filter: drop-shadow(0 0 15px rgba(0, 255, 65, 0.6));
+            animation: logoFloat 3s ease-in-out infinite alternate;
+        }
+
+        @keyframes logoFloat {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(-6px); }
+        }
+
+        /* ── TYPED TEXT ────────────────────────────────── */
+        .title-container {
+            text-align: center;
+            margin-bottom: 16px;
+            min-height: 90px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .title-text {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(1.4rem, 4vw, 2.8rem);
+            font-weight: 700;
+            color: transparent;
+            background: linear-gradient(90deg, var(--neon-cyan), var(--neon-green), var(--neon-cyan));
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            background-clip: text;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            filter: drop-shadow(0 0 20px rgba(0, 240, 255, 0.3));
+            animation: gradientShift 3s linear infinite;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+
+        @keyframes gradientShift {
+            to { background-position: 200% center; }
+        }
+
+        .cursor-blink {
+            display: inline-block;
+            width: 3px;
+            height: 1em;
+            background: var(--neon-green);
+            margin-left: 4px;
+            vertical-align: text-bottom;
+            animation: blink 0.6s step-end infinite;
+            box-shadow: var(--glow-green);
+        }
+
+        @keyframes blink {
+            50% { opacity: 0; }
+        }
+
+        /* ── TAGLINE ───────────────────────────────────── */
+        .tagline {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: clamp(0.7rem, 2vw, 1rem);
+            letter-spacing: 8px;
+            text-transform: uppercase;
+            color: rgba(0, 240, 255, 0);
+            text-shadow: none;
+            margin-top: 12px;
+            opacity: 0;
+            animation: taglineGlow 1.5s ease-out 2s forwards;
+        }
+
+        @keyframes taglineGlow {
+            0% {
+                opacity: 0;
+                color: rgba(0, 240, 255, 0);
+                text-shadow: none;
+                letter-spacing: 20px;
+            }
+            50% {
+                color: rgba(0, 240, 255, 0.7);
+                text-shadow: 0 0 20px rgba(0, 240, 255, 0.8), 0 0 40px rgba(0, 240, 255, 0.4);
+            }
+            100% {
+                opacity: 1;
+                color: var(--neon-cyan);
+                text-shadow: 0 0 10px rgba(0, 240, 255, 0.5), 0 0 30px rgba(0, 240, 255, 0.2);
+                letter-spacing: 8px;
+            }
+        }
+
+        /* ── LOADING BAR ───────────────────────────────── */
+        .loading-section {
+            margin-top: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            opacity: 0;
+            animation: fadeIn 0.5s ease 1.5s forwards;
+        }
+
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+
+        .loading-bar-container {
+            width: clamp(200px, 50vw, 400px);
+            height: 3px;
+            background: rgba(0, 255, 65, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .loading-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--neon-green), var(--neon-cyan));
+            border-radius: 4px;
+            box-shadow: 0 0 10px var(--neon-green), 0 0 20px rgba(0, 240, 255, 0.3);
+            transition: width 0.1s linear;
+        }
+
+        .loading-text {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.7rem;
+            color: rgba(0, 255, 65, 0.6);
+            margin-top: 12px;
+            letter-spacing: 3px;
+        }
+
+        .loading-percent {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.75rem;
+            color: var(--neon-green);
+            margin-top: 8px;
+            text-shadow: 0 0 10px rgba(0, 255, 65, 0.5);
+        }
+
+        /* ── HUD CORNERS ───────────────────────────────── */
+        .hud-corner {
+            position: fixed;
+            width: 60px;
+            height: 60px;
+            z-index: 5;
+            opacity: 0;
+            animation: fadeIn 0.8s ease 0.5s forwards;
+        }
+
+        .hud-corner::before,
+        .hud-corner::after {
+            content: '';
+            position: absolute;
+            background: var(--neon-green);
+            box-shadow: 0 0 6px var(--neon-green);
+        }
+
+        .hud-tl { top: 20px; left: 20px; }
+        .hud-tl::before { top: 0; left: 0; width: 30px; height: 2px; }
+        .hud-tl::after { top: 0; left: 0; width: 2px; height: 30px; }
+
+        .hud-tr { top: 20px; right: 20px; }
+        .hud-tr::before { top: 0; right: 0; width: 30px; height: 2px; }
+        .hud-tr::after { top: 0; right: 0; width: 2px; height: 30px; }
+
+        .hud-bl { bottom: 20px; left: 20px; }
+        .hud-bl::before { bottom: 0; left: 0; width: 30px; height: 2px; }
+        .hud-bl::after { bottom: 0; left: 0; width: 2px; height: 30px; }
+
+        .hud-br { bottom: 20px; right: 20px; }
+        .hud-br::before { bottom: 0; right: 0; width: 30px; height: 2px; }
+        .hud-br::after { bottom: 0; right: 0; width: 2px; height: 30px; }
+
+        /* ── STATUS TEXT ───────────────────────────────── */
+        .status-line {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.65rem;
+            color: rgba(0, 255, 65, 0.35);
+            letter-spacing: 2px;
+            z-index: 10;
+            opacity: 0;
+            animation: fadeIn 0.5s ease 1.8s forwards;
+            text-align: center;
+        }
+
+        /* ── ACCESS LEVEL BADGE ────────────────────────── */
+        .access-badge {
+            position: fixed;
+            top: 25px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.65rem;
+            color: var(--neon-green);
+            letter-spacing: 4px;
+            z-index: 10;
+            padding: 6px 20px;
+            border: 1px solid rgba(0, 255, 65, 0.25);
+            background: rgba(0, 255, 65, 0.03);
+            opacity: 0;
+            animation: badgeAppear 0.8s ease 0.8s forwards;
+        }
+
+        @keyframes badgeAppear {
+            0% {
+                opacity: 0;
+                transform: translateX(-50%) scaleX(0);
+            }
+            100% {
+                opacity: 1;
+                transform: translateX(-50%) scaleX(1);
+            }
+        }
+
+        /* ── HEX GRID BACKGROUND ──────────────────────── */
+        .hex-bg {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 0;
+            opacity: 0.03;
+            background-image:
+                linear-gradient(30deg, var(--neon-green) 12%, transparent 12.5%, transparent 87%, var(--neon-green) 87.5%, var(--neon-green)),
+                linear-gradient(150deg, var(--neon-green) 12%, transparent 12.5%, transparent 87%, var(--neon-green) 87.5%, var(--neon-green)),
+                linear-gradient(30deg, var(--neon-green) 12%, transparent 12.5%, transparent 87%, var(--neon-green) 87.5%, var(--neon-green)),
+                linear-gradient(150deg, var(--neon-green) 12%, transparent 12.5%, transparent 87%, var(--neon-green) 87.5%, var(--neon-green)),
+                linear-gradient(60deg, rgba(0,255,65,0.3) 25%, transparent 25.5%, transparent 75%, rgba(0,255,65,0.3) 75%, rgba(0,255,65,0.3)),
+                linear-gradient(60deg, rgba(0,255,65,0.3) 25%, transparent 25.5%, transparent 75%, rgba(0,255,65,0.3) 75%, rgba(0,255,65,0.3));
+            background-size: 80px 140px;
+            background-position: 0 0, 0 0, 40px 70px, 40px 70px, 0 0, 40px 70px;
+        }
+
+        /* ── RESPONSIVE ────────────────────────────────── */
+        @media (max-width: 600px) {
+            .logo-wrapper {
+                width: 120px;
+                height: 120px;
+            }
+            .hex-ring {
+                width: 120px;
+                height: 120px;
+            }
+            .pulse-ring {
+                width: 120px;
+                height: 120px;
+            }
+            .logo-img {
+                width: 65px;
+                height: 65px;
+            }
+            .tagline {
+                letter-spacing: 4px;
+                font-size: 0.6rem;
+            }
+            .hud-corner { width: 40px; height: 40px; }
+            .hud-tl::before, .hud-tr::before, .hud-bl::before, .hud-br::before { width: 20px; }
+            .hud-tl::after, .hud-tr::after, .hud-bl::after, .hud-br::after { height: 20px; }
+            .access-badge { font-size: 0.5rem; letter-spacing: 2px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Background layers -->
+    <canvas id="matrix-canvas"></canvas>
+    <canvas id="network-canvas"></canvas>
+    <div class="hex-bg"></div>
+    <div class="scanline-overlay"></div>
+    <div class="vignette"></div>
+
+    <!-- HUD corners -->
+    <div class="hud-corner hud-tl"></div>
+    <div class="hud-corner hud-tr"></div>
+    <div class="hud-corner hud-bl"></div>
+    <div class="hud-corner hud-br"></div>
+
+    <!-- Access badge -->
+    <div class="access-badge" id="access-badge">
+        ● SYSTEM INITIALIZING...
+    </div>
+
+    <!-- Main content -->
+    <div class="intro-container" id="intro-container">
+
+        <!-- Logo with rings -->
+        <div class="logo-wrapper">
+            <div class="hex-ring"></div>
+            <div class="pulse-ring"></div>
+            <div class="logo-glow"></div>
+            <img src="assets/logo.png" alt="CSSC Logo" class="logo-img" />
+        </div>
+
+        <!-- Title (typed) -->
+        <div class="title-container">
+            <div class="title-text" id="typed-title"></div>
+        </div>
+
+        <!-- Tagline -->
+        <div class="tagline" id="tagline">// SECURE &nbsp;·&nbsp; ETHICAL &nbsp;·&nbsp; VIGILANT</div>
+
+        <!-- Loading bar -->
+        <div class="loading-section">
+            <div class="loading-bar-container">
+                <div class="loading-bar-fill" id="loading-fill"></div>
+            </div>
+            <div class="loading-percent" id="loading-percent">0%</div>
+            <div class="loading-text" id="loading-text">ESTABLISHING SECURE CONNECTION...</div>
+        </div>
+    </div>
+
+    <!-- Status line -->
+    <div class="status-line" id="status-line">
+        CSSC_GATEWAY v3.0 &nbsp;|&nbsp; TLS 1.3 ENCRYPTED &nbsp;|&nbsp; NODE: ACTIVE
+    </div>
+
+    <script>
+        // ─── MATRIX RAIN CANVAS ──────────────────────────
+        (function initMatrix() {
+            const canvas = document.getElementById('matrix-canvas');
+            const ctx = canvas.getContext('2d');
+
+            function resize() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            resize();
+            window.addEventListener('resize', resize);
+
+            const chars = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン0123456789ABCDEF{}[]<>/:;$#@!%&*';
+            const fontSize = 14;
+            let columns = Math.floor(canvas.width / fontSize);
+            let drops = new Array(columns).fill(1);
+
+            window.addEventListener('resize', () => {
+                columns = Math.floor(canvas.width / fontSize);
+                drops = new Array(columns).fill(1);
+            });
+
+            function drawMatrix() {
+                ctx.fillStyle = 'rgba(10, 10, 15, 0.06)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                for (let i = 0; i < drops.length; i++) {
+                    const char = chars[Math.floor(Math.random() * chars.length)];
+                    const x = i * fontSize;
+                    const y = drops[i] * fontSize;
+
+                    // Varying green shades
+                    const brightness = Math.random();
+                    if (brightness > 0.95) {
+                        ctx.fillStyle = '#ffffff';
+                        ctx.shadowColor = '#00ff41';
+                        ctx.shadowBlur = 10;
+                    } else if (brightness > 0.8) {
+                        ctx.fillStyle = '#00ff41';
+                        ctx.shadowColor = '#00ff41';
+                        ctx.shadowBlur = 4;
+                    } else {
+                        ctx.fillStyle = `rgba(0, 255, 65, ${0.15 + brightness * 0.3})`;
+                        ctx.shadowBlur = 0;
+                    }
+
+                    ctx.font = `${fontSize}px 'Share Tech Mono', monospace`;
+                    ctx.fillText(char, x, y);
+                    ctx.shadowBlur = 0;
+
+                    if (y > canvas.height && Math.random() > 0.975) {
+                        drops[i] = 0;
+                    }
+                    drops[i]++;
+                }
+                requestAnimationFrame(drawMatrix);
+            }
+            drawMatrix();
+        })();
+
+        // ─── NETWORK NODES CANVAS ────────────────────────
+        (function initNetwork() {
+            const canvas = document.getElementById('network-canvas');
+            const ctx = canvas.getContext('2d');
+
+            function resize() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            resize();
+            window.addEventListener('resize', resize);
+
+            const nodeCount = Math.min(60, Math.floor(window.innerWidth / 20));
+            const nodes = [];
+            const connectionDist = 180;
+
+            for (let i = 0; i < nodeCount; i++) {
+                nodes.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    vx: (Math.random() - 0.5) * 0.6,
+                    vy: (Math.random() - 0.5) * 0.6,
+                    radius: Math.random() * 2 + 1,
+                    pulsePhase: Math.random() * Math.PI * 2
+                });
+            }
+
+            function drawNetwork() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                // Draw connections
+                for (let i = 0; i < nodes.length; i++) {
+                    for (let j = i + 1; j < nodes.length; j++) {
+                        const dx = nodes[i].x - nodes[j].x;
+                        const dy = nodes[i].y - nodes[j].y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+
+                        if (dist < connectionDist) {
+                            const alpha = (1 - dist / connectionDist) * 0.2;
+                            ctx.beginPath();
+                            ctx.strokeStyle = `rgba(0, 240, 255, ${alpha})`;
+                            ctx.lineWidth = 0.5;
+                            ctx.moveTo(nodes[i].x, nodes[i].y);
+                            ctx.lineTo(nodes[j].x, nodes[j].y);
+                            ctx.stroke();
+                        }
+                    }
+                }
+
+                // Draw nodes
+                const time = Date.now() * 0.002;
+                for (const node of nodes) {
+                    const pulse = 1 + Math.sin(time + node.pulsePhase) * 0.3;
+                    const r = node.radius * pulse;
+
+                    // Outer glow
+                    const gradient = ctx.createRadialGradient(node.x, node.y, 0, node.x, node.y, r * 4);
+                    gradient.addColorStop(0, 'rgba(0, 240, 255, 0.3)');
+                    gradient.addColorStop(1, 'rgba(0, 240, 255, 0)');
+                    ctx.beginPath();
+                    ctx.fillStyle = gradient;
+                    ctx.arc(node.x, node.y, r * 4, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Core
+                    ctx.beginPath();
+                    ctx.fillStyle = 'rgba(0, 240, 255, 0.8)';
+                    ctx.arc(node.x, node.y, r, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Move
+                    node.x += node.vx;
+                    node.y += node.vy;
+
+                    // Bounce
+                    if (node.x < 0 || node.x > canvas.width) node.vx *= -1;
+                    if (node.y < 0 || node.y > canvas.height) node.vy *= -1;
+                }
+
+                requestAnimationFrame(drawNetwork);
+            }
+            drawNetwork();
+        })();
+
+        // ─── TYPING ANIMATION ────────────────────────────
+        (function initTyping() {
+            const titleEl = document.getElementById('typed-title');
+            const fullText = 'CYBER SECURITY STUDENT CLUB';
+            let charIndex = 0;
+
+            // Start after logo appears (0.3s + 1s = 1.3s)
+            setTimeout(() => {
+                const cursor = document.createElement('span');
+                cursor.className = 'cursor-blink';
+                titleEl.appendChild(cursor);
+
+                const interval = setInterval(() => {
+                    if (charIndex < fullText.length) {
+                        // Insert text before cursor
+                        const textNode = document.createTextNode(fullText[charIndex]);
+                        titleEl.insertBefore(textNode, cursor);
+                        charIndex++;
+                    } else {
+                        clearInterval(interval);
+                        // Remove cursor after typing done
+                        setTimeout(() => {
+                            cursor.style.display = 'none';
+                        }, 800);
+                    }
+                }, 55);
+            }, 800);
+        })();
+
+        // ─── LOADING BAR PROGRESS ────────────────────────
+        (function initLoading() {
+            const fill = document.getElementById('loading-fill');
+            const percentEl = document.getElementById('loading-percent');
+            const textEl = document.getElementById('loading-text');
+            const badge = document.getElementById('access-badge');
+
+            const messages = [
+                'ESTABLISHING SECURE CONNECTION...',
+                'VERIFYING TLS CERTIFICATE...',
+                'AUTHENTICATING USER CREDENTIALS...',
+                'LOADING SECURITY MODULES...',
+                'INITIALIZING FIREWALL...',
+                'SCANNING THREAT DATABASE...',
+                'DECRYPTING ACCESS KEYS...',
+                'ACCESS GRANTED ✓'
+            ];
+
+            let progress = 0;
+            const totalDuration = 3500; // 3.5 seconds for progress
+            const startTime = Date.now() + 1800; // start after 1.8s delay
+
+            function updateProgress() {
+                const elapsed = Date.now() - startTime;
+                if (elapsed < 0) {
+                    requestAnimationFrame(updateProgress);
+                    return;
+                }
+
+                progress = Math.min(100, (elapsed / totalDuration) * 100);
+
+                // Simulate micro-stutters for realism
+                const displayProgress = Math.floor(progress);
+                fill.style.width = displayProgress + '%';
+                percentEl.textContent = displayProgress + '%';
+
+                // Update status messages
+                const msgIndex = Math.min(
+                    messages.length - 1,
+                    Math.floor((displayProgress / 100) * (messages.length - 1))
+                );
+                textEl.textContent = messages[msgIndex];
+
+                if (displayProgress >= 100) {
+                    badge.textContent = '● ACCESS GRANTED';
+                    badge.style.borderColor = 'rgba(0, 240, 255, 0.5)';
+                    badge.style.color = '#00f0ff';
+                    return;
+                }
+
+                requestAnimationFrame(updateProgress);
+            }
+
+            requestAnimationFrame(updateProgress);
+        })();
+
+        // ─── REDIRECT AFTER 4 SECONDS ────────────────────
+        setTimeout(() => {
+            const container = document.getElementById('intro-container');
+            const statusLine = document.getElementById('status-line');
+            const badge = document.getElementById('access-badge');
+
+            // Start fade out
+            container.classList.add('fade-out');
+            statusLine.style.transition = 'opacity 0.8s ease';
+            statusLine.style.opacity = '0';
+            badge.style.transition = 'opacity 0.8s ease';
+            badge.style.opacity = '0';
+
+            // Full page white flash then redirect
+            setTimeout(() => {
+                document.body.style.transition = 'opacity 0.5s ease';
+                document.body.style.opacity = '0';
+
+                setTimeout(() => {
+                    window.location.href = 'index.html';
+                }, 500);
+            }, 800);
+        }, 5500);
+    </script>
+</body>
+</html>

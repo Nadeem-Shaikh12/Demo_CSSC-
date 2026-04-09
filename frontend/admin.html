@@ -1,0 +1,2836 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CSSC Admin Panel – Command Center</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <link rel="icon" href="assets/logo.png" type="image/png" />
+    <style>
+        /* ===========================
+           ADMIN PAGE STYLES
+           =========================== */
+
+        /* === LOGIN PAGE === */
+        #admin-login {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 60px 20px;
+        }
+
+        .login-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 48px;
+            max-width: 460px;
+            width: 100%;
+            position: relative;
+            overflow: hidden;
+        }
+        .login-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 2px;
+            background: linear-gradient(90deg, transparent, var(--neon-blue), var(--neon-green), transparent);
+        }
+
+        .login-icon-wrap {
+            width: 72px; height: 72px;
+            border-radius: 20px;
+            background: rgba(0,212,255,0.08);
+            border: 1px solid rgba(0,212,255,0.3);
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 24px;
+            font-size: 2rem;
+            box-shadow: 0 0 30px rgba(0,212,255,0.2);
+        }
+        .login-title { text-align: center; font-size: 1.8rem; font-weight: 900; margin-bottom: 4px; }
+        .login-sub {
+            text-align: center;
+            font-family: var(--font-mono);
+            font-size: 0.65rem;
+            letter-spacing: 3px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin-bottom: 36px;
+        }
+
+        .login-form { display: flex; flex-direction: column; gap: 20px; }
+
+        .login-field { display: flex; flex-direction: column; gap: 8px; }
+        .login-label {
+            font-family: var(--font-mono);
+            font-size: 0.65rem;
+            letter-spacing: 2px;
+            color: var(--neon-blue);
+            text-transform: uppercase;
+        }
+        .login-input {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px 18px;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            outline: none;
+            transition: border 0.2s, box-shadow 0.2s;
+        }
+        .login-input:focus {
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 0 3px rgba(0,212,255,0.1);
+        }
+        .login-input::placeholder { color: var(--text-muted); }
+
+        .login-error {
+            display: none;
+            background: rgba(255,71,87,0.08);
+            border: 1px solid rgba(255,71,87,0.3);
+            border-radius: 10px;
+            padding: 12px 16px;
+            color: #ff4757;
+            font-size: 0.85rem;
+            text-align: center;
+        }
+        .login-error.show { display: block; }
+
+        .login-btn {
+            padding: 16px;
+            border-radius: 12px;
+            border: none;
+            background: linear-gradient(135deg, var(--neon-blue), var(--neon-green));
+            color: #0a0a0f;
+            font-weight: 900;
+            font-size: 1rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 0 25px rgba(0,212,255,0.3);
+        }
+        .login-btn:hover { transform: translateY(-2px); box-shadow: 0 0 35px rgba(0,212,255,0.5); }
+        .login-note {
+            text-align: center;
+            font-family: var(--font-mono);
+            font-size: 0.62rem;
+            letter-spacing: 2px;
+            color: var(--text-muted);
+            margin-top: 8px;
+        }
+
+        /* === ADMIN DASHBOARD === */
+        #admin-dashboard { 
+            display: none; 
+            min-height: 100vh; 
+            padding-top: var(--navbar-height, 70px); 
+            box-sizing: border-box; 
+        }
+
+        .admin-layout { 
+            display: flex; 
+            height: calc(100vh - var(--navbar-height, 70px)); 
+            overflow: hidden; 
+        }
+
+        /* Sidebar */
+        .admin-sidebar {
+            width: 270px;
+            background: var(--bg-card);
+            border-right: 1px solid var(--border);
+            padding: 32px 24px;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            overflow-y: auto;
+        }
+        .sidebar-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 40px;
+            padding-bottom: 24px;
+            border-bottom: 1px solid var(--border);
+        }
+        .sidebar-brand img { width: 40px; height: 40px; border-radius: 10px; object-fit: contain; }
+        .sidebar-brand-text .sidebar-title { font-size: 1rem; font-weight: 800; letter-spacing: 1px; }
+        .sidebar-brand-text .sidebar-sub { font-family: var(--font-mono); font-size: 0.6rem; letter-spacing: 2px; color: var(--neon-green); text-transform: uppercase; }
+
+        .sidebar-nav { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+        .sidebar-nav a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            border-radius: 12px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.88rem;
+            font-weight: 500;
+            transition: all 0.15s;
+        }
+        .sidebar-nav a:hover { background: rgba(255,255,255,0.05); color: var(--text-primary); }
+        .sidebar-nav a.active { background: rgba(0,255,136,0.08); color: var(--neon-green); border: 1px solid rgba(0,255,136,0.2); }
+        .sidebar-nav a .nav-icon { font-size: 1.1rem; width: 22px; }
+        .sidebar-section-label {
+            font-family: var(--font-mono);
+            font-size: 0.6rem;
+            letter-spacing: 3px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            padding: 16px 16px 8px;
+        }
+        .sidebar-logout {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+        }
+        .sidebar-logout button {
+            width: 100%;
+            padding: 12px 16px;
+            background: rgba(255,71,87,0.07);
+            border: 1px solid rgba(255,71,87,0.2);
+            border-radius: 12px;
+            color: #ff4757;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: all 0.15s;
+        }
+        .sidebar-logout button:hover { background: rgba(255,71,87,0.12); }
+
+        /* Main Content */
+        .admin-main { flex: 1; padding: 40px; height: 100%; overflow-y: auto; }
+        .admin-topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 36px;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+        .admin-topbar-left h1 { font-size: 2rem; font-weight: 900; letter-spacing: -1px; }
+        .admin-topbar-left .op-status {
+            font-family: var(--font-mono);
+            font-size: 0.65rem;
+            letter-spacing: 3px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin-top: 4px;
+        }
+        .op-status span { color: var(--neon-green); }
+
+        .admin-user-pill {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 40px;
+            padding: 8px 20px 8px 8px;
+        }
+        .user-avatar {
+            width: 36px; height: 36px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--neon-blue), var(--neon-green));
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 900;
+            font-size: 0.9rem;
+            color: #0a0a0f;
+        }
+        .user-info .user-name { font-weight: 700; font-size: 0.85rem; }
+        .user-info .user-role { font-family: var(--font-mono); font-size: 0.6rem; color: var(--neon-blue); letter-spacing: 1px; }
+
+        /* Stats Grid */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 36px; }
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            transition: all 0.2s;
+        }
+        .stat-card:hover { transform: translateY(-3px); border-color: rgba(0,255,136,0.3); }
+        .stat-card-icon { font-size: 1.5rem; margin-bottom: 12px; }
+        .stat-card-val { font-family: var(--font-mono); font-size: 2.2rem; font-weight: 900; line-height: 1; }
+        .stat-card-val.green { color: var(--neon-green); }
+        .stat-card-val.blue { color: var(--neon-blue); }
+        .stat-card-val.red { color: #ff4757; }
+        .stat-card-label { font-size: 0.75rem; color: var(--text-muted); letter-spacing: 1px; text-transform: uppercase; margin-top: 6px; }
+        .stat-card-sub { font-family: var(--font-mono); font-size: 0.6rem; color: var(--neon-green); margin-top: 4px; }
+
+        /* Members Table */
+        .panel-section { margin-bottom: 36px; }
+        .panel-section-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 16px; flex-wrap: wrap; gap: 12px;
+        }
+        .panel-section-header h2 { font-size: 1.2rem; font-weight: 800; }
+        .panel-section-header .table-actions { display: flex; gap: 10px; }
+
+        .table-wrap {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            overflow-x: auto;
+            overflow-y: hidden;
+        }
+        .members-table { width: 100%; border-collapse: collapse; }
+        .members-table thead tr { background: rgba(255,255,255,0.03); border-bottom: 1px solid var(--border); }
+        .members-table th {
+            padding: 14px 20px;
+            font-family: var(--font-mono);
+            font-size: 0.65rem;
+            letter-spacing: 2px;
+            color: var(--neon-green);
+            text-transform: uppercase;
+            text-align: left;
+            font-weight: 600;
+        }
+        .members-table td { padding: 14px 20px; color: var(--text-secondary); font-size: 0.88rem; border-bottom: 1px solid rgba(255,255,255,0.04); }
+        .members-table tr:last-child td { border-bottom: none; }
+        .members-table tbody tr:hover td { background: rgba(255,255,255,0.02); color: var(--text-primary); }
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-family: var(--font-mono);
+            font-size: 0.6rem;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            border: 1px solid;
+        }
+        .status-badge.active { color: var(--neon-green); border-color: rgba(0,255,136,0.3); background: rgba(0,255,136,0.07); }
+        .status-badge.pending { color: var(--neon-blue); border-color: rgba(0,212,255,0.3); background: rgba(0,212,255,0.07); }
+
+        .table-action-btn {
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: transparent;
+            cursor: pointer;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            transition: all 0.15s;
+        }
+        .table-action-btn:hover { background: rgba(0,255,136,0.08); color: var(--neon-green); border-color: rgba(0,255,136,0.3); }
+        .table-action-btn.danger:hover { background: rgba(255,71,87,0.08); color: #ff4757; border-color: rgba(255,71,87,0.3); }
+        .table-action-btn.edit:hover { background: rgba(0,212,255,0.08); color: var(--neon-blue); border-color: rgba(0,212,255,0.3); }
+
+        .btn-sm {
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+            letter-spacing: 1px;
+        }
+        .btn-sm.primary { background: var(--neon-green); color: #0a0a0f; }
+        .btn-sm.primary:hover { box-shadow: 0 0 15px rgba(0,255,136,0.4); transform: scale(1.02); }
+        .btn-sm.secondary { background: transparent; border-color: var(--border); color: var(--text-secondary); }
+        .btn-sm.secondary:hover { border-color: var(--neon-blue); color: var(--neon-blue); }
+
+        @media (max-width: 900px) {
+            .admin-sidebar { display: none; }
+            .admin-main { padding: 24px 16px; }
+        }
+
+        /* === STYLED MODAL (replaces alert/confirm) === */
+        .cssc-modal-overlay {
+            display: none;
+            position: fixed; inset: 0; z-index: 99999;
+            background: rgba(10,10,15,0.9);
+            backdrop-filter: blur(8px);
+            align-items: center; justify-content: center;
+        }
+        .cssc-modal-overlay.show { display: flex; }
+        .cssc-modal {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 400px;
+            width: 90%;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .cssc-modal::before {
+            content: '';
+            position: absolute; top: 0; left: 0;
+            width: 100%; height: 2px;
+            background: linear-gradient(90deg, transparent, var(--neon-blue), transparent);
+        }
+        .cssc-modal-icon { font-size: 2.5rem; margin-bottom: 16px; }
+        .cssc-modal-title { font-size: 1.3rem; font-weight: 900; margin-bottom: 8px; }
+        .cssc-modal-msg { color: var(--text-secondary); font-size: 0.9rem; line-height: 1.6; margin-bottom: 28px; }
+        .cssc-modal-actions { display: flex; gap: 12px; justify-content: center; }
+        .cssc-modal-confirm {
+            padding: 12px 28px; border-radius: 10px; border: none;
+            background: #ff4757; color: white;
+            font-weight: 700; font-size: 0.85rem; letter-spacing: 1px;
+            cursor: pointer; transition: all .15s;
+        }
+        .cssc-modal-confirm:hover { background: #ff6b6b; transform: scale(1.02); }
+        .cssc-modal-cancel {
+            padding: 12px 28px; border-radius: 10px;
+            border: 1px solid var(--border); background: transparent;
+            color: var(--text-secondary); font-weight: 600; font-size: 0.85rem;
+            cursor: pointer; transition: all .15s;
+        }
+        .cssc-modal-cancel:hover { border-color: var(--neon-blue); color: var(--neon-blue); }
+
+        /* === QUIZ BUILDER (PRO SETTINGS) === */
+        .builder-layout { display: grid; grid-template-columns: 220px 1fr; gap: 32px; align-items: start; }
+        .builder-sidebar { display: flex; flex-direction: column; gap: 6px; }
+        .builder-tab {
+            padding: 14px 16px; border-radius: 10px; background: transparent; border: 1px solid transparent;
+            color: var(--text-secondary); cursor: pointer; transition: all 0.2s; font-size: 0.9rem; font-weight: 500;
+            display: flex; align-items: center; gap: 12px;
+        }
+        .builder-tab:hover { background: rgba(255,255,255,0.02); }
+        .builder-tab.active { background: rgba(0,212,255,0.08); color: var(--neon-blue); border-color: rgba(0,212,255,0.2); }
+        
+        .builder-content {
+            background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 40px;
+            min-height: 500px;
+        }
+        .builder-section { display: none; animation: fadeIn 0.3s; }
+        .builder-section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px; }
+        .form-grid.full { grid-template-columns: 1fr; }
+        .form-group { display: flex; flex-direction: column; gap: 8px; }
+        .form-group label { font-family: var(--font-mono); font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 2px; }
+        .builder-input, .builder-select, .builder-textarea {
+            background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 10px;
+            padding: 12px 16px; color: var(--text-primary); font-size: 0.9rem; width: 100%; outline: none; transition: border 0.2s;
+        }
+        .builder-input:focus, .builder-select:focus, .builder-textarea:focus { border-color: var(--neon-blue); }
+        .builder-textarea { resize: vertical; min-height: 80px; }
+
+        .settings-list { display: flex; flex-direction: column; gap: 16px; }
+        .setting-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 16px 20px; background: rgba(255,255,255,0.01); border: 1px solid var(--border);
+            border-radius: 10px; transition: all 0.2s;
+        }
+        .setting-item:hover { background: rgba(255,255,255,0.03); }
+        .setting-info-title { font-weight: 700; font-size: 0.95rem; margin-bottom: 4px; color: var(--text-primary); }
+        .setting-info-desc { font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; }
+        
+        /* Pro Toggle Switch */
+        .cssc-switch { position: relative; display: inline-block; width: 44px; height: 24px; flex-shrink: 0; }
+        .cssc-switch input { opacity: 0; width: 0; height: 0; }
+        .cssc-slider {
+            position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(255,255,255,0.1); transition: .3s; border-radius: 24px;
+        }
+        .cssc-slider:before {
+            position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px;
+            background-color: var(--text-muted); transition: .3s; border-radius: 50%;
+        }
+        .cssc-switch input:checked + .cssc-slider { background-color: var(--neon-green); box-shadow: 0 0 10px rgba(0,255,136,0.2); }
+        .cssc-switch input:checked + .cssc-slider:before { transform: translateX(20px); background-color: #0a0a0f; }
+        
+        .upload-area {
+            border: 2px dashed rgba(0,212,255,0.3); border-radius: 16px; padding: 40px; text-align: center;
+            background: rgba(0,212,255,0.02); cursor: pointer; transition: all 0.2s;
+        }
+        .upload-area:hover { border-color: var(--neon-blue); background: rgba(0,212,255,0.05); }
+        .upload-icon { font-size: 3rem; margin-bottom: 16px; }
+        .upload-title { font-size: 1.1rem; font-weight: 700; color: var(--neon-blue); margin-bottom: 8px; }
+    </style>
+</head>
+
+<body>
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- ===== STYLED MODAL ===== -->
+    <div class="cssc-modal-overlay" id="cssc-modal">
+        <div class="cssc-modal">
+            <div class="cssc-modal-icon" id="modal-icon">🚨</div>
+            <div class="cssc-modal-title" id="modal-title">Confirm Action</div>
+            <div class="cssc-modal-msg" id="modal-msg">Are you sure?</div>
+            <div class="cssc-modal-actions">
+                <button class="cssc-modal-cancel" id="modal-cancel">Cancel</button>
+                <button class="cssc-modal-confirm" id="modal-confirm">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== QUESTION EDITOR MODAL ===== -->
+    <div class="cssc-modal-overlay" id="q-modal">
+        <div class="cssc-modal" style="text-align:left; max-width:600px; width:100%; border:1px solid rgba(0,212,255,0.2);">
+            <div class="cssc-modal-title" style="margin-bottom:20px; text-align:center; color:var(--neon-blue);">❓ Question Editor</div>
+            <div class="form-grid full">
+                <div class="form-group">
+                    <label>Question Prompt</label>
+                    <textarea class="builder-textarea" id="q-prompt" placeholder="Enter the question text..."></textarea>
+                </div>
+            </div>
+            <div class="form-grid">
+                <div class="form-group"><label>Option A</label><input type="text" class="builder-input" id="q-opt-0"></div>
+                <div class="form-group"><label>Option B</label><input type="text" class="builder-input" id="q-opt-1"></div>
+                <div class="form-group"><label>Option C</label><input type="text" class="builder-input" id="q-opt-2"></div>
+                <div class="form-group"><label>Option D</label><input type="text" class="builder-input" id="q-opt-3"></div>
+            </div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Correct Answer</label>
+                    <select class="builder-select" id="q-correct">
+                        <option value="0">Option A</option><option value="1">Option B</option>
+                        <option value="2">Option C</option><option value="3">Option D</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Difficulty Tier</label>
+                    <select class="builder-select" id="q-diff">
+                        <option>Easy</option><option selected>Medium</option><option>Hard</option>
+                    </select>
+                </div>
+            </div>
+            <div class="cssc-modal-actions" style="margin-top:24px;">
+                <button class="cssc-modal-cancel" onclick="document.getElementById('q-modal').classList.remove('show')">Discard</button>
+                <button class="cssc-modal-confirm" id="q-modal-save-btn" onclick="saveNewQuestion()">💾 Save to Draft</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== ADD MEMBER MODAL ===== -->
+    <div class="cssc-modal-overlay" id="m-modal">
+        <div class="cssc-modal" style="text-align:left; max-width:500px; width:100%; border:1px solid rgba(0,212,255,0.2);">
+            <div class="cssc-modal-title" style="margin-bottom:20px; text-align:center; color:var(--neon-blue);">👤 Add New Member</div>
+            <div class="form-grid full">
+                <div class="form-group"><label>Full Name</label><input type="text" class="builder-input" id="m-name" placeholder="e.g. John Doe"></div>
+                <div class="form-group"><label>Department</label><input type="text" class="builder-input" id="m-dept" placeholder="e.g. CSE"></div>
+            </div>
+            <div class="form-grid">
+                <div class="form-group"><label>Year</label><input type="text" class="builder-input" id="m-year" placeholder="e.g. 2nd Year"></div>
+                <div class="form-group"><label>Primary Interest</label><input type="text" class="builder-input" id="m-interest" placeholder="e.g. Malware Analysis"></div>
+            </div>
+            <div class="form-grid full">
+                <div class="form-group">
+                    <label>Status</label>
+                    <select class="builder-select" id="m-status">
+                        <option>Active</option><option>Pending</option><option>Inactive</option>
+                    </select>
+                </div>
+            </div>
+            <div class="cssc-modal-actions" style="margin-top:24px;">
+                <button class="cssc-modal-cancel" onclick="document.getElementById('m-modal').classList.remove('show');">Cancel</button>
+                <button class="cssc-modal-confirm" onclick="saveNewMember();">💾 Add Member</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== NAVBAR ===== -->
+    <nav class="navbar" id="navbar">
+        <a href="index.html" class="nav-brand">
+            <img src="assets/logo.png" alt="CSSC Logo" class="nav-logo"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+            <div class="nav-logo-placeholder" style="display:none;">CSSC</div>
+            <div>
+                <div class="nav-title">CSSC</div>
+                <div class="nav-subtitle">CYBER SECURITY STUDENT CLUB</div>
+            </div>
+        </a>
+        <ul class="nav-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="quiz.html">Quiz Arena</a></li>
+            <li><a href="coding.html" style="color:#ff9f43;">🖥️ Coding Arena</a></li>
+            <li><a href="team.html">Team</a></li>
+            <li><a href="admin.html" class="active" style="color:var(--neon-blue);font-family:var(--font-mono);font-size:0.75rem;letter-spacing:1px;">⚙ ADMIN</a></li>
+            <li><a href="register.html" class="nav-cta">Join Club</a></li>
+        </ul>
+        <button class="hamburger" id="hamburger"><span></span><span></span><span></span></button>
+    </nav>
+    <nav class="mobile-nav" id="mobile-nav">
+        <a href="index.html">🏠 Home</a>
+        <a href="quiz.html">🧪 Quiz Arena</a>
+        <a href="coding.html">🖥️ Coding Arena</a>
+        <a href="team.html">👥 Team</a>
+        <a href="admin.html">⚙️ Admin Panel</a>
+        <a href="register.html">📝 Join Club</a>
+    </nav>
+
+    <!-- ===== LOGIN ===== -->
+    <div id="admin-login">
+        <div class="login-card">
+            <div class="login-icon-wrap">⚙️</div>
+            <div class="login-title">Admin Portal</div>
+            <div class="login-sub">// CSSC Command Center · Authorized Personnel Only</div>
+
+            <form class="login-form" id="admin-login-form" novalidate>
+                <div class="login-field">
+                    <label class="login-label">Admin Username</label>
+                    <input type="text" id="admin-username" class="login-input" placeholder="admin" autocomplete="username" required />
+                </div>
+                <div class="login-field">
+                    <label class="login-label">Access Code</label>
+                    <input type="password" id="admin-password" class="login-input" placeholder="••••••••" autocomplete="current-password" required />
+                </div>
+
+                <div class="login-error" id="login-error">⛔ Invalid credentials. Access denied.</div>
+
+                <button type="submit" class="login-btn">⚡ AUTHENTICATE ACCESS</button>
+                <div class="login-note">// PROTECTED ROUTE · ACTIVITY IS MONITORED AND LOGGED</div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===== DASHBOARD ===== -->
+    <div id="admin-dashboard">
+        <div class="admin-layout">
+            <!-- Sidebar -->
+            <aside class="admin-sidebar">
+                <div class="sidebar-brand">
+                    <img src="assets/logo.png" alt="CSSC" onerror="this.style.display='none'" />
+                    <div class="sidebar-brand-text">
+                        <div class="sidebar-title">CSSC Admin</div>
+                        <div class="sidebar-sub">Command Center</div>
+                    </div>
+                </div>
+
+                <nav class="sidebar-nav">
+                    <div class="sidebar-section-label">// Operations</div>
+                    <a href="#" class="active" data-section="overview"><span class="nav-icon">📊</span> Overview</a>
+                    <a href="#" data-section="quiz-mgmt"><span class="nav-icon">🧩</span> Manage Quizzes</a>
+                    <!-- CODING ARENA ADDITION START -->
+                    <a href="#" data-section="coding-arena"><span class="nav-icon">🖥️</span> Coding Arena</a>
+                    <!-- CODING ARENA ADDITION END -->
+                    <a href="#" data-section="members"><span class="nav-icon">👥</span> Members</a>
+                    <a href="#" data-section="quiz"><span class="nav-icon">🧪</span> Quiz Results</a>
+
+                    <div class="sidebar-section-label">// System</div>
+                    <a href="index.html"><span class="nav-icon">🏠</span> Public Site</a>
+                    <a href="quiz.html"><span class="nav-icon">⚡</span> Launch Quiz</a>
+                </nav>
+
+                <div class="sidebar-logout">
+                    <button id="logout-btn">🔴 Logout Session</button>
+                </div>
+            </aside>
+
+            <!-- Main -->
+            <main class="admin-main">
+                <div class="admin-topbar">
+                    <div class="admin-topbar-left">
+                        <h1 id="section-heading">Systems Overview</h1>
+                        <div class="op-status">Operational Status: <span>● NOMINAL</span></div>
+                    </div>
+                    <div class="admin-user-pill">
+                        <div class="user-avatar" id="user-avatar">A</div>
+                        <div class="user-info">
+                            <div class="user-name" id="user-name-display">Admin</div>
+                            <div class="user-role">ROLE: ADMIN · CSSC</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- OVERVIEW SECTION -->
+                <div id="section-overview">
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-card-icon">👥</div>
+                            <div class="stat-card-val green" id="stat-total-members">0</div>
+                            <div class="stat-card-label">Total Members</div>
+                            <div class="stat-card-sub">+3 this week</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-card-icon">🧪</div>
+                            <div class="stat-card-val blue" id="stat-quiz-attempts">0</div>
+                            <div class="stat-card-label">Quiz Attempts</div>
+                            <div class="stat-card-sub">Across all modules</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-card-icon">⚠️</div>
+                            <div class="stat-card-val red">03</div>
+                            <div class="stat-card-label">Violations Today</div>
+                            <div class="stat-card-sub">Auto-submitted sessions</div>
+                        </div>
+                        <div class="stat-card" id="quiz-schedule-stat-card" style="border-color:rgba(0,212,255,0.25);cursor:pointer;" onclick="document.querySelectorAll('.sidebar-nav a[data-section]').forEach(a=>a.classList.remove('active')); document.querySelector('.sidebar-nav a[data-section=quiz-mgmt]').classList.add('active'); document.querySelectorAll('#section-overview,#section-members,#section-quiz,#section-quiz-mgmt').forEach(s=>s.style.display='none'); document.getElementById('section-quiz-mgmt').style.display='block'; document.getElementById('section-heading').textContent='Quiz Creation Engine'; document.querySelectorAll('.builder-tab').forEach(t=>t.classList.remove('active')); document.querySelector('[data-b-tab=access]').classList.add('active'); document.querySelectorAll('.builder-section').forEach(s=>s.classList.remove('active')); document.getElementById('b-tab-access').classList.add('active');">
+                            <div class="stat-card-icon">⏰</div>
+                            <div class="stat-card-val" style="color:var(--neon-blue);font-size:1.1rem;" id="stat-quiz-schedule-time">NOT SET</div>
+                            <div class="stat-card-label">Quiz Start Time</div>
+                            <div class="stat-card-sub" id="stat-quiz-schedule-sub">Click to configure</div>
+                        </div>
+                    </div>
+
+                    <div class="panel-section">
+                        <div class="panel-section-header">
+                            <h2>📢 Recent Activity</h2>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="members-table">
+                                <thead>
+                                    <tr>
+                                        <th>Event</th>
+                                        <th>Details</th>
+                                        <th>Time</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="activity-log">
+                                    <tr><td>🧪 Quiz Completed</td><td>Cyber Security Fundamentals — Score: 90%</td><td>Just now</td></tr>
+                                    <tr><td>👤 New Member</td><td>Student registered for CSE department</td><td>2h ago</td></tr>
+                                    <tr><td>⚠️ Violation</td><td>Quiz auto-submitted — Network Defense module</td><td>5h ago</td></tr>
+                                    <tr><td>👤 New Member</td><td>Student registered for IT department</td><td>1d ago</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MEMBERS SECTION -->
+                <div id="section-members" style="display:none;">
+                    <div class="panel-section">
+                        <div class="panel-section-header">
+                            <h2>👥 Registered Members</h2>
+                            <div class="table-actions">
+                                <button class="btn-sm secondary" onclick="exportCSV()">⬇ Export CSV</button>
+                                <button class="btn-sm primary" onclick="document.getElementById('m-modal').classList.add('show')">+ New Member</button>
+                            </div>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="members-table">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Name</th>
+                                        <th>Department</th>
+                                        <th>Year</th>
+                                        <th>Interest</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="members-table-body">
+                                    <tr>
+                                        <td colspan="7" style="text-align:center;padding:32px;color:var(--text-muted);">
+                                            Loading members...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- QUIZ MANAGEMENT (BUILDER) SECTION -->
+                <div id="section-quiz-mgmt" style="display:none;">
+                    <div class="panel-section">
+                        <!-- Quiz Selector Bar -->
+                        <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;padding:16px 20px;background:rgba(0,212,255,0.04);border:1px solid rgba(0,212,255,0.15);border-radius:14px;flex-wrap:wrap;">
+                            <div style="font-family:var(--font-mono);font-size:0.65rem;letter-spacing:2px;color:var(--neon-blue);white-space:nowrap;">QUIZ EDITOR</div>
+                            <select id="quiz-selector" class="builder-select" style="flex:1;min-width:200px;" onchange="loadQuizForEditing(this.value)">
+                                <option value="new">➕ Create New Quiz</option>
+                            </select>
+                            <button class="btn-sm secondary" style="padding:8px 16px;white-space:nowrap;" onclick="refreshQuizList()">🔄 Refresh</button>
+                            <div id="quiz-save-status" style="font-family:var(--font-mono);font-size:0.65rem;letter-spacing:1px;color:var(--neon-green);display:none;">✅ SAVED</div>
+                        </div>
+
+                        <div class="panel-section-header">
+                            <h2>🧩 Advanced Quiz Builder</h2>
+                            <div class="table-actions">
+                                <button id="discard-draft-btn" class="btn-sm secondary" onclick="discardDraft()">Discard Draft</button>
+                                <button id="save-deploy-btn" class="btn-sm primary" onclick="saveAndDeployQuiz()">💾 Save & Deploy Quiz</button>
+                            </div>
+                        </div>
+
+                        <div class="builder-layout">
+                            <!-- Builder Sidebar -->
+                            <div class="builder-sidebar">
+                                <button class="builder-tab active" data-b-tab="general">📝 1. General Settings</button>
+                                <button class="builder-tab" data-b-tab="questions">❓ 2. Questions</button>
+                                <button class="builder-tab" data-b-tab="behavior">🔀 3. Quiz Behavior</button>
+                                <button class="builder-tab" data-b-tab="timer">⏳ 4. Timer &amp; Rules</button>
+                                <button class="builder-tab" data-b-tab="anticheat">🚨 5. Anti-Cheat Engine</button>
+                                <button class="builder-tab" data-b-tab="access">🔐 6. Access Control</button>
+                                <button class="builder-tab" data-b-tab="cert">🧾 7. Certificates (Pro)</button>
+                                <button class="builder-tab" data-b-tab="ui">🎨 8. UI Experience</button>
+                            </div>
+
+                            <!-- Builder Content -->
+                            <div class="builder-content">
+                                <!-- GENERAL SETTINGS -->
+                                <div class="builder-section active" id="b-tab-general">
+                                    <h3 style="margin-bottom:24px; color:var(--neon-blue);">📝 General Information</h3>
+                                    <div class="form-grid full">
+                                        <div class="form-group">
+                                            <label>Quiz Title</label>
+                                            <input type="text" id="gs-title" class="builder-input" placeholder="e.g. Cyber Security Mid-Term" />
+                                        </div>
+                                    </div>
+                                    <div class="form-grid">
+                                        <div class="form-group">
+                                            <label>Category (used as URL key)</label>
+                                            <input type="text" id="gs-category" class="builder-input" placeholder="e.g. infosec-midterm" />
+                                            <div style="font-family:var(--font-mono);font-size:0.6rem;color:var(--text-muted);margin-top:4px;">Lowercase, no spaces. Used to identify this quiz.</div>
+                                        </div>
+                                        <div class="form-group">
+                                            <label>Difficulty Tier</label>
+                                            <select id="gs-difficulty" class="builder-select">
+                                                <option>Beginner (Recruit)</option>
+                                                <option>Intermediate (Field Agent)</option>
+                                                <option>Advanced (Elite Operator)</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="form-grid">
+                                        <div class="form-group">
+                                            <label>Quiz Status</label>
+                                            <select id="gs-status" class="builder-select">
+                                                <option value="draft">📝 Draft (hidden from students)</option>
+                                                <option value="active">✅ Active (visible in lobby)</option>
+                                                <option value="archived">📦 Archived</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-group">
+                                            <label>Duration (Minutes)</label>
+                                            <input type="number" id="gs-duration" class="builder-input" value="10" min="1" />
+                                        </div>
+                                    </div>
+                                    <div class="form-grid full">
+                                        <div class="form-group">
+                                            <label>Public Description</label>
+                                            <textarea id="gs-description" class="builder-textarea" placeholder="Briefly describe what this assessment covers..."></textarea>
+                                        </div>
+                                    </div>
+                                    <div id="gs-save-indicator" style="display:none;margin-top:8px;padding:10px 14px;border-radius:8px;font-family:var(--font-mono);font-size:0.72rem;letter-spacing:1px;"></div>
+                                </div>
+
+                                <!-- QUESTIONS -->
+                                <div class="builder-section" id="b-tab-questions">
+                                    <h3 style="margin-bottom:24px; color:var(--neon-blue);">❓ Question Management</h3>
+                                    
+                                    <div class="upload-area" id="csv-upload-zone" style="margin-bottom:32px; border:2px dashed var(--neon-blue); padding:40px 20px; text-align:center; cursor:pointer;" onclick="document.getElementById('file-input-hidden').click()">
+                                        <input type="file" id="file-input-hidden" accept=".xlsx,.xls,.csv,.json" style="display:none" onchange="handleFileSelect(event)" />
+                                        <div class="upload-icon">📁</div>
+                                        <div class="upload-title">Bulk Excel/CSV/JSON Upload</div>
+                                        <div style="font-size:0.85rem; color:var(--text-muted); font-family:var(--font-mono);">Click or Drag and drop question bank file here (Auto-detects rounds)</div>
+                                        <div id="upload-status" style="margin-top:12px;font-size:0.85rem;color:var(--neon-green);display:none;"></div>
+                                    </div>
+                                    
+                                    <!-- ROUND TABS (show after parse) -->
+                                    <div id="round-tabs-bar" style="display:none;margin-bottom:16px;">
+                                        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                                            <span style="color:var(--text-muted);font-size:0.8rem;font-family:var(--font-mono);margin-right:4px;">ROUNDS DETECTED:</span>
+                                            <div id="round-tab-buttons" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+                                        </div>
+                                    </div>
+
+                                    <!-- PARSED QUESTIONS PREVIEW -->
+                                    <div id="parsed-preview-area" style="display:none;padding:16px;border-radius:12px;border:1px solid rgba(255,255,255,0.05);background:rgba(0,0,0,0.2);margin-bottom:24px;">
+                                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border);">
+                                            <h4 id="preview-heading" style="color:var(--text-primary);font-size:1rem;margin:0;">Parsed Questions</h4>
+                                            <div style="display:flex;gap:8px;">
+                                                <button id="deploy-rounds-btn" class="btn btn-primary" style="font-size:0.8rem;padding:8px 18px;background:var(--neon-green);color:#000;border:none;" onclick="deployRoundsToQuiz()">🚀 Deploy to Virtual DB</button>
+                                            </div>
+                                        </div>
+                                        <div id="questions-preview-list" style="display:flex;flex-direction:column;gap:10px;max-height:400px;overflow-y:auto;padding-right:4px;"></div>
+                                    </div>
+
+                                    <div class="panel-section-header" style="border-bottom:1px solid var(--border); padding-bottom:12px;">
+                                        <h4 style="font-size:1rem;">Manual Entry</h4>
+                                        <button class="btn-sm secondary" style="padding:6px 12px;" onclick="document.getElementById('q-modal').classList.add('show')">+ Add Question</button>
+                                    </div>
+                                    <div id="questions-list-container" style="display:flex; flex-direction:column; gap:16px; margin-top:20px;">
+                                        <div style="text-align:center; padding: 40px; color:var(--text-muted); border:1px dashed var(--border); border-radius:12px;" id="empty-q-state">
+                                            No manual questions added yet. Click "+ Add Question" to open the question editor.
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- BEHAVIOR -->
+                                <div class="builder-section" id="b-tab-behavior">
+                                    <h3 style="margin-bottom:24px; color:var(--neon-blue);">🔀 Question Behavior Settings</h3>
+                                    <div class="settings-list">
+                                        <div class="setting-item">
+                                            <div>
+                                                <div class="setting-info-title">Shuffle Questions Pool</div>
+                                                <div class="setting-info-desc">Randomizes the order of the questions for every student.</div>
+                                            </div>
+                                            <label class="cssc-switch"><input type="checkbox" id="beh-shuffle-q" checked><span class="cssc-slider"></span></label>
+                                        </div>
+                                        <div class="setting-item">
+                                            <div>
+                                                <div class="setting-info-title">Shuffle Options (A/B/C/D)</div>
+                                                <div class="setting-info-desc">Randomizes the internal choices for multiple choice questions.</div>
+                                            </div>
+                                            <label class="cssc-switch"><input type="checkbox" id="beh-shuffle-opts" checked><span class="cssc-slider"></span></label>
+                                        </div>
+                                        <div class="setting-item">
+                                            <div>
+                                                <div class="setting-info-title">One Question At A Time</div>
+                                                <div class="setting-info-desc">Forces the student to focus on singular questions instead of a scrolling sheet.</div>
+                                            </div>
+                                            <label class="cssc-switch"><input type="checkbox" id="beh-one-at-a-time" checked><span class="cssc-slider"></span></label>
+                                        </div>
+                                        <div class="setting-item">
+                                            <div>
+                                                <div class="setting-info-title">Allow Back Navigation</div>
+                                                <div class="setting-info-desc">Lets students review previously answered questions. (Disable for strict exams).</div>
+                                            </div>
+                                            <label class="cssc-switch"><input type="checkbox" id="beh-allow-back"><span class="cssc-slider"></span></label>
+                                        </div>
+                                        <div class="setting-item">
+                                            <div>
+                                                <div class="setting-info-title">Max Questions Displayed</div>
+                                                <div class="setting-info-desc">Draw a random N questions from larger pool. (0 = Show All)</div>
+                                            </div>
+                                            <input type="number" id="beh-max-display" class="builder-input" style="width:80px; text-align:center;" value="0" min="0" />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- TIMER & RULES -->
+                                <div class="builder-section" id="b-tab-timer">
+                                    <h3 style="margin-bottom:24px; color:var(--neon-blue);">⏳ Timer &amp; Rules Control</h3>
+                                    <div class="form-grid">
+                                        <div class="form-group">
+                                            <label>Total Exam Duration (Minutes)</label>
+                                            <input type="number" id="tmr-duration" class="builder-input" value="10" min="1" />
+                                            <div style="font-family:var(--font-mono);font-size:0.6rem;color:var(--text-muted);margin-top:4px;">Also configurable in GeneralSettings.</div>
+                                        </div>
+                                        <div class="form-group">
+                                            <label>Per-Question Timer (Seconds)</label>
+                                            <input type="number" id="tmr-per-question" class="builder-input" placeholder="0 = Disabled" value="0" min="0" />
+                                        </div>
+                                    </div>
+                                    <div class="settings-list" style="margin-top:24px;">
+                                        <div class="setting-item">
+                                            <div>
+                                                <div class="setting-info-title" style="color:#ff4757;">Strict Time Submit Protocol</div>
+                                                <div class="setting-info-desc">Automatically submits the exam instantly when the time hits 00:00.</div>
+                                            </div>
+                                            <label class="cssc-switch"><input type="checkbox" id="tmr-strict-submit" checked><span class="cssc-slider"></span></label>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- ANTI-CHEAT -->
+                                <div class="builder-section" id="b-tab-anticheat">
+                                    <h3 style="margin-bottom:24px; color:var(--neon-green);">🚨 Anti-Cheat Settings</h3>
+                                    <div class="settings-list">
+                                        <div class="setting-item" style="border-color:rgba(0,255,136,0.3);">
+                                            <div>
+                                                <div class="setting-info-title" style="color:var(--neon-green);">Hardware: Fullscreen Enforcement</div>
+                                                <div class="setting-info-desc">Requires exclusive fullscreen. Logs a violation if user exits fullscreen.</div>
+                                            </div>
+                                            <label class="cssc-switch"><input type="checkbox" id="ac-fullscreen" checked><span class="cssc-slider"></span></label>
+                                        </div>
+                                        <div class="setting-item" style="border-color:rgba(0,255,136,0.3);">
+                                            <div>
+                                                <div class="setting-info-title" style="color:var(--neon-green);">System: Window Blur &amp; Tab Switch</div>
+                                                <div class="setting-info-desc">Detects if the user switches browser tabs or opens another application.</div>
+                                            </div>
+                                            <label class="cssc-switch"><input type="checkbox" id="ac-tab-switch" checked><span class="cssc-slider"></span></label>
+                                        </div>
+                                        <div class="setting-item">
+                                            <div>
+                                                <div class="setting-info-title">Action: Disable Right-Click</div>
+                                                <div class="setting-info-desc">Blocks context menus logically.</div>
+                                            </div>
+                                            <label class="cssc-switch"><input type="checkbox" id="ac-right-click" checked><span class="cssc-slider"></span></label>
+                                        </div>
+                                        <div class="setting-item">
+                                            <div>
+                                                <div class="setting-info-title">Action: Disable Copy/Paste Data</div>
+                                                <div class="setting-info-desc">Blocks Ctrl+C, Ctrl+V, and clipboard API integrations.</div>
+                                            </div>
+                                            <label class="cssc-switch"><input type="checkbox" id="ac-copy-paste" checked><span class="cssc-slider"></span></label>
+                                        </div>
+                                        <div class="setting-item" style="border-color:rgba(255,71,87,0.3);">
+                                            <div>
+                                                <div class="setting-info-title" style="color:#ff4757;">Execution: Max Warning Limit</div>
+                                                <div class="setting-info-desc">How many violations the user receives before automatic submission. (-1 = Disabled)</div>
+                                            </div>
+                                            <select id="ac-max-warnings" class="builder-select" style="width:140px;">
+                                                <option value="1">1 Strike</option>
+                                                <option value="2">2 Strikes</option>
+                                                <option value="3" selected>3 Strikes</option>
+                                                <option value="-1">Disabled</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- ACCESS CONTROL -->
+                                <div class="builder-section" id="b-tab-access">
+                                    <h3 style="margin-bottom:8px; color:var(--neon-blue);">🔐 Quiz Access Control</h3>
+                                    <p style="font-family:var(--font-mono);font-size:0.65rem;color:var(--text-muted);letter-spacing:1px;margin-bottom:24px;">// Set when students can start the quiz. Leave blank = always open.</p>
+
+                                    <!-- Scheduler Status Card -->
+                                    <div id="scheduler-status-card" style="margin-bottom:24px;padding:16px 20px;border-radius:12px;border:1px solid rgba(0,255,136,0.2);background:rgba(0,255,136,0.04);display:none;">
+                                        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+                                            <div>
+                                                <div style="font-family:var(--font-mono);font-size:0.65rem;letter-spacing:2px;color:var(--neon-green);margin-bottom:4px;">// QUIZ SCHEDULE ACTIVE</div>
+                                                <div id="scheduler-status-text" style="font-size:0.88rem;color:var(--text-secondary);"></div>
+                                            </div>
+                                            <div id="scheduler-live-badge" style="font-family:var(--font-mono);font-size:0.65rem;letter-spacing:2px;padding:4px 12px;border-radius:20px;border:1px solid rgba(0,255,136,0.4);color:var(--neon-green);background:rgba(0,255,136,0.07);">● SCHEDULED</div>
+                                        </div>
+                                    </div>
+
+                                    <div class="form-grid">
+                                        <div class="form-group">
+                                            <label>🟢 Quiz Opens At</label>
+                                            <input type="datetime-local" id="quiz-start-time" class="builder-input" />
+                                            <div style="font-family:var(--font-mono);font-size:0.6rem;color:var(--text-muted);margin-top:4px;">Students cannot start before this time.</div>
+                                        </div>
+                                        <div class="form-group">
+                                            <label>🔴 Quiz Closes At</label>
+                                            <input type="datetime-local" id="quiz-end-time" class="builder-input" />
+                                            <div style="font-family:var(--font-mono);font-size:0.6rem;color:var(--text-muted);margin-top:4px;">Quiz locks out after this time.</div>
+                                        </div>
+                                    </div>
+
+                                    <div style="display:flex;gap:12px;margin-top:20px;flex-wrap:wrap;">
+                                        <button class="btn-sm primary" onclick="saveQuizSchedule()" style="display:flex;align-items:center;gap:8px;">
+                                            💾 Save Schedule
+                                        </button>
+                                        <button class="btn-sm secondary" onclick="clearQuizSchedule()" style="border-color:rgba(255,71,87,0.3);color:#ff4757;">
+                                            🗑 Clear Schedule
+                                        </button>
+                                    </div>
+
+                                    <div id="schedule-save-msg" style="margin-top:12px;display:none;font-family:var(--font-mono);font-size:0.72rem;letter-spacing:1px;padding:10px 14px;border-radius:8px;"></div>
+
+                                    <div class="settings-list" style="margin-top:28px;">
+                                        <div class="setting-item">
+                                            <div>
+                                                <div class="setting-info-title">Limit Total Attempts</div>
+                                                <div class="setting-info-desc">Restricts how many times a single user can start this quiz.</div>
+                                            </div>
+                                            <input type="number" id="acc-max-attempts" class="builder-input" style="width:80px; text-align:center;" value="1" min="1" />
+                                        </div>
+                                        <div class="setting-item">
+                                            <div>
+                                                <div class="setting-info-title">Private Access Code</div>
+                                                <div class="setting-info-desc">Require a specific password for entrance. (Leave blank = open)</div>
+                                            </div>
+                                            <input type="text" id="acc-access-code" class="builder-input" style="width:160px;" placeholder="Optional..." />
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- CERTIFICATES & RESULTS -->
+                                <div class="builder-section" id="b-tab-cert">
+                                    <h3 style="margin-bottom:24px; color:var(--neon-blue);">🧾 Certifications &amp; Pass Criteria</h3>
+                                    <div class="settings-list">
+                                        <div class="setting-item">
+                                            <div>
+                                                <div class="setting-info-title">Auto-Generate Certificate upon Passing</div>
+                                                <div class="setting-info-desc">Generates a branded PDF for the user if they meet the passing threshold.</div>
+                                            </div>
+                                            <label class="cssc-switch"><input type="checkbox" id="cert-auto-gen" checked><span class="cssc-slider"></span></label>
+                                        </div>
+                                        <div class="setting-item">
+                                            <div>
+                                                <div class="setting-info-title">Minimum Passing Score (%)</div>
+                                                <div class="setting-info-desc">Numerical threshold required to display "Passed".</div>
+                                            </div>
+                                            <input type="number" id="cert-pass-score" class="builder-input" style="width:80px; text-align:center;" value="80" min="0" max="100" />
+                                        </div>
+                                        <div class="setting-item">
+                                            <div>
+                                                <div class="setting-info-title">Display Detailed Analytics to User</div>
+                                                <div class="setting-info-desc">Show correct/incorrect logs when finished vs just giving the final score.</div>
+                                            </div>
+                                            <label class="cssc-switch"><input type="checkbox" id="cert-show-analytics" checked><span class="cssc-slider"></span></label>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- UI EXPERIENCE -->
+                                <div class="builder-section" id="b-tab-ui">
+                                    <h3 style="margin-bottom:24px; color:var(--neon-blue);">🎨 UI Experience</h3>
+                                    <div class="settings-list">
+                                        <div class="setting-item">
+                                            <div>
+                                                <div class="setting-info-title">Visual Theme Mode</div>
+                                                <div class="setting-info-desc">Force the exam interface to be dark or light mode, or let the system follow OS.</div>
+                                            </div>
+                                            <select id="ui-theme" class="builder-select" style="width: 180px;">
+                                                <option>Dark Mode (CSSC)</option>
+                                                <option>Light Mode</option>
+                                                <option>Follow OS System</option>
+                                            </select>
+                                        </div>
+                                        <div class="setting-item">
+                                            <div>
+                                                <div class="setting-info-title">Show Live Progress Bar</div>
+                                                <div class="setting-info-desc">Displays a visual status bar indicating current completion percentage.</div>
+                                            </div>
+                                            <label class="cssc-switch"><input type="checkbox" id="ui-progress-bar" checked><span class="cssc-slider"></span></label>
+                                        </div>
+                                        <div class="setting-item">
+                                            <div>
+                                                <div class="setting-info-title">Show Question Numbers</div>
+                                                <div class="setting-info-desc">Reveals "Question 1 of 50" above the cards.</div>
+                                            </div>
+                                            <label class="cssc-switch"><input type="checkbox" id="ui-show-numbers" checked><span class="cssc-slider"></span></label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CODING ARENA ADDITION START -->
+                <!-- CODING ARENA SECTION -->
+                <div id="section-coding-arena" style="display:none;">
+
+                  <!-- Sub-tabs -->
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px;">
+                    <button class="ca-admin-tab active" data-ca-tab="problems" onclick="switchCaTab(this)">📋 Problem Manager</button>
+                    <button class="ca-admin-tab" data-ca-tab="submissions" onclick="switchCaTab(this)">📤 Submissions</button>
+                    <button class="ca-admin-tab" data-ca-tab="leaderboard" onclick="switchCaTab(this)">🏆 Leaderboard</button>
+                  </div>
+
+                  <!-- Problem Manager -->
+                  <div id="ca-tab-problems" class="ca-admin-section">
+                    <div class="panel-section-header">
+                      <h2>📋 Problem Manager</h2>
+                      <button class="btn-sm primary" onclick="document.getElementById('ca-prob-modal').classList.add('show');">+ Add Problem</button>
+                    </div>
+                    <div class="table-wrap">
+                      <table class="members-table">
+                        <thead><tr>
+                          <th>#</th><th>Title</th><th>Difficulty</th><th>Marks</th><th>Languages</th><th>Status</th><th>Actions</th>
+                        </tr></thead>
+                        <tbody id="ca-problems-tbody">
+                          <tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text-muted);font-family:var(--font-mono);font-size:0.75rem;">🔥 LOADING FROM FIREBASE...</td></tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  <!-- Submissions Viewer -->
+                  <div id="ca-tab-submissions" class="ca-admin-section" style="display:none;">
+                    <div class="panel-section-header">
+                      <h2>📤 Code Submissions</h2>
+                      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                        <select id="ca-filter-verdict" class="builder-select" style="width:140px;">
+                          <option value="">All Verdicts</option>
+                          <option value="Accepted">✅ Accepted</option>
+                          <option value="Partial">⚡ Partial</option>
+                          <option value="Wrong Answer">❌ Wrong Answer</option>
+                        </select>
+                        <select id="ca-filter-dept-sub" class="builder-select" style="width:130px;">
+                          <option value="">All Depts</option>
+                          <option value="CSE">CSE</option><option value="IT">IT</option>
+                          <option value="ECE">ECE</option><option value="Cyber">Cyber</option>
+                        </select>
+                        <button class="btn-sm secondary" onclick="exportCaSubmissionsCSV()">⬇ Export CSV</button>
+                      </div>
+                    </div>
+                    <div class="table-wrap">
+                      <table class="members-table">
+                        <thead><tr>
+                          <th>#</th><th>Student</th><th>Email</th><th>Dept</th><th>Problem</th><th>Lang</th><th>Verdict</th><th>Score</th><th>TCs</th><th>Submitted At</th><th>Code</th>
+                        </tr></thead>
+                        <tbody id="ca-subs-tbody">
+                          <tr><td colspan="11" style="text-align:center;padding:40px;color:var(--text-muted);font-family:var(--font-mono);font-size:0.75rem;">🔥 LOADING FROM FIREBASE...</td></tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  <!-- Leaderboard -->
+                  <div id="ca-tab-leaderboard" class="ca-admin-section" style="display:none;">
+                    <div class="panel-section-header"><h2>🏆 Coding Leaderboard</h2></div>
+                    <div class="table-wrap">
+                      <table class="members-table">
+                        <thead><tr>
+                          <th>Rank</th><th>Student</th><th>Dept</th><th>Problems Solved</th><th>Total Score</th>
+                        </tr></thead>
+                        <tbody id="ca-leaderboard-tbody">
+                          <tr><td colspan="5" style="text-align:center;padding:40px;color:var(--text-muted);font-family:var(--font-mono);font-size:0.75rem;">🔥 LOADING...</td></tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                </div>
+                <!-- CODING ARENA ADDITION END -->
+
+                <!-- QUIZ RESULTS SECTION — Powered by Firebase -->
+                <div id="section-quiz" style="display:none;">
+
+                    <!-- Firebase Status Banner -->
+                    <div id="fb-status-banner" style="display:none; margin-bottom:20px; padding:12px 20px; border-radius:10px; font-family:var(--font-mono); font-size:0.75rem; letter-spacing:1px;"></div>
+
+                    <!-- Stats Row -->
+                    <div class="stats-grid" style="margin-bottom:28px;">
+                        <div class="stat-card">
+                            <div class="stat-card-icon">📋</div>
+                            <div class="stat-card-val green" id="fb-stat-total">—</div>
+                            <div class="stat-card-label">Total Attempts</div>
+                            <div class="stat-card-sub" id="fb-stat-update">Live from Firebase</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-card-icon">✅</div>
+                            <div class="stat-card-val" style="color:var(--neon-green);" id="fb-stat-passed">—</div>
+                            <div class="stat-card-label">Passed</div>
+                            <div class="stat-card-sub" id="fb-stat-pass-pct">—% pass rate</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-card-icon">❌</div>
+                            <div class="stat-card-val" style="color:#ff4757;" id="fb-stat-failed">—</div>
+                            <div class="stat-card-label">Failed</div>
+                            <div class="stat-card-sub">Including auto-submitted</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-card-icon">📊</div>
+                            <div class="stat-card-val" style="color:var(--neon-blue);" id="fb-stat-avg">—</div>
+                            <div class="stat-card-label">Avg Score %</div>
+                            <div class="stat-card-sub">Across all rounds</div>
+                        </div>
+                    </div>
+
+                    <!-- Filter + Export Bar -->
+                    <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin-bottom:20px;">
+                        <select id="fb-filter-status" class="builder-select" style="width:140px;">
+                            <option value="">All Status</option>
+                            <option value="COMPLETED">Completed (All 3)</option>
+                            <option value="IN_PROGRESS">In Progress</option>
+                        </select>
+                        <select id="fb-filter-dept" class="builder-select" style="width:140px;">
+                            <option value="">All Depts</option>
+                            <option value="CSE">CSE</option>
+                            <option value="IT">IT</option>
+                            <option value="ECE">ECE</option>
+                            <option value="Cyber">Cyber Security</option>
+                            <option value="Other">Other</option>
+                        </select>
+                        <button class="btn-sm secondary" id="export-csv-btn" style="margin-left:auto;">⬇ Export CSV</button>
+                        <div id="fb-live-dot" style="display:flex;align-items:center;gap:6px;font-family:var(--font-mono);font-size:0.65rem;color:var(--neon-green);letter-spacing:2px;">
+                            <span style="width:8px;height:8px;border-radius:50%;background:var(--neon-green);animation:pulse 1.5s infinite;"></span>
+                            LIVE
+                        </div>
+                    </div>
+
+                    <!-- Results Table -->
+                    <div class="table-wrap">
+                        <table class="members-table" id="fb-results-table">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Student Name</th>
+                                    <th>Email</th>
+                                    <th>Dept</th>
+                                    <th style="color:var(--neon-green);">Round 1</th>
+                                    <th style="color:var(--neon-blue);">Round 2</th>
+                                    <th style="color:#ff9f43;">Round 3</th>
+                                    <th>Overall %</th>
+                                    <th>Violations</th>
+                                    <th>Progress</th>
+                                    <th>Last Attempt</th>
+                                    <th style="color:#ff9f43;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="fb-results-tbody">
+                                <tr>
+                                    <td colspan="12" style="text-align:center;padding:48px;color:var(--text-muted);">
+                                        <div style="font-size:2rem;margin-bottom:12px;">🔥</div>
+                                        <div style="font-family:var(--font-mono);letter-spacing:2px;font-size:0.75rem;">Connecting to Firebase...</div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- ===== EDIT RESULT MODAL ===== -->
+    <div id="edit-result-modal" style="display:none;position:fixed;inset:0;z-index:20000;background:rgba(10,10,15,0.95);backdrop-filter:blur(10px);align-items:center;justify-content:center;">
+        <div style="background:var(--bg-card);border:1px solid rgba(0,212,255,0.3);border-radius:24px;padding:36px;max-width:500px;width:90%;box-shadow:0 0 60px rgba(0,212,255,0.15);position:relative;">
+            <div style="position:absolute;top:0;left:0;width:100%;height:2px;background:linear-gradient(90deg,transparent,var(--neon-blue),transparent);border-radius:24px 24px 0 0;"></div>
+            <div style="font-size:1.8rem;margin-bottom:6px;">✏️</div>
+            <h3 style="color:var(--neon-blue);margin-bottom:4px;font-size:1.3rem;">Edit Student Result</h3>
+            <div id="edit-modal-student-info" style="font-family:var(--font-mono);font-size:0.65rem;letter-spacing:2px;color:var(--text-muted);margin-bottom:24px;"></div>
+
+            <div style="margin-bottom:16px;">
+                <label style="font-family:var(--font-mono);font-size:0.65rem;letter-spacing:2px;color:var(--neon-blue);text-transform:uppercase;">Round</label>
+                <select id="edit-round-select" style="width:100%;margin-top:8px;padding:12px 16px;background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:10px;color:white;outline:none;font-family:var(--font-mono);">
+                    <option value="1">Round 1</option>
+                    <option value="2">Round 2</option>
+                    <option value="3">Round 3</option>
+                </select>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+                <div>
+                    <label style="font-family:var(--font-mono);font-size:0.65rem;letter-spacing:2px;color:var(--text-muted);">SCORE (Correct)</label>
+                    <input type="number" id="edit-score" min="0" style="width:100%;margin-top:8px;padding:12px 16px;background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:10px;color:white;outline:none;font-family:var(--font-mono);" placeholder="e.g. 18" />
+                </div>
+                <div>
+                    <label style="font-family:var(--font-mono);font-size:0.65rem;letter-spacing:2px;color:var(--text-muted);">TOTAL QUESTIONS</label>
+                    <input type="number" id="edit-total" min="1" style="width:100%;margin-top:8px;padding:12px 16px;background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:10px;color:white;outline:none;font-family:var(--font-mono);" placeholder="e.g. 25" />
+                </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+                <div>
+                    <label style="font-family:var(--font-mono);font-size:0.65rem;letter-spacing:2px;color:var(--text-muted);">STATUS</label>
+                    <select id="edit-status" style="width:100%;margin-top:8px;padding:12px 16px;background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:10px;color:white;outline:none;font-family:var(--font-mono);">
+                        <option value="PASSED">PASSED</option>
+                        <option value="FAILED">FAILED</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="font-family:var(--font-mono);font-size:0.65rem;letter-spacing:2px;color:var(--text-muted);">VIOLATIONS</label>
+                    <input type="number" id="edit-violations" min="0" style="width:100%;margin-top:8px;padding:12px 16px;background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:10px;color:white;outline:none;font-family:var(--font-mono);" placeholder="0" />
+                </div>
+            </div>
+
+            <div id="edit-modal-msg" style="display:none;margin-bottom:12px;padding:10px 14px;border-radius:8px;font-family:var(--font-mono);font-size:0.72rem;letter-spacing:1px;"></div>
+
+            <div style="display:flex;gap:12px;">
+                <button id="edit-save-btn" onclick="submitEditResult()" style="flex:1;padding:14px;border-radius:12px;border:none;background:var(--neon-blue);color:#0a0a0f;font-weight:900;font-size:0.9rem;letter-spacing:1px;cursor:pointer;transition:all 0.2s;">💾 SAVE &amp; SYNC</button>
+                <button onclick="document.getElementById('edit-result-modal').style.display='none'" style="flex:1;padding:14px;border-radius:12px;border:1px solid var(--border);background:transparent;color:var(--text-secondary);font-weight:700;font-size:0.9rem;cursor:pointer;">✕ Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CODING ARENA ADDITION START: Add Problem Modal -->
+    <div id="ca-prob-modal" class="modal-overlay">
+      <div class="modal-card" style="max-width:720px;max-height:90vh;overflow-y:auto;">
+        <div class="modal-header"><h2 id="ca-prob-modal-title">➕ Add Problem</h2><button class="modal-close" onclick="document.getElementById('ca-prob-modal').classList.remove('show')">✕</button></div>
+        <div class="form-grid full"><div class="form-group"><label>Problem Title</label><input type="text" id="cap-title" class="builder-input" placeholder="e.g. Two Sum Secure"/></div></div>
+        <div class="form-grid">
+          <div class="form-group"><label>Difficulty</label>
+            <select id="cap-diff" class="builder-select"><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select>
+          </div>
+          <div class="form-group"><label>Marks</label><input type="number" id="cap-marks" class="builder-input" value="10" min="1"/></div>
+          <div class="form-group"><label>Time Limit (seconds)</label><input type="number" id="cap-time" class="builder-input" value="1800" min="60"/></div>
+          <div class="form-group"><label>Status</label>
+            <select id="cap-status" class="builder-select"><option value="active">Active</option><option value="inactive">Inactive</option></select>
+          </div>
+        </div>
+        <div class="form-grid full"><div class="form-group"><label>Description</label><textarea id="cap-desc" class="builder-textarea" rows="4" placeholder="Full problem statement..."></textarea></div></div>
+        <div class="form-grid full"><div class="form-group"><label>Constraints</label><textarea id="cap-constr" class="builder-textarea" rows="2" placeholder="1 ≤ n ≤ 1000"></textarea></div></div>
+        <div class="form-grid">
+          <div class="form-group"><label>Sample Input</label><textarea id="cap-sinput" class="builder-textarea" rows="3" placeholder="5"></textarea></div>
+          <div class="form-group"><label>Sample Output</label><textarea id="cap-soutput" class="builder-textarea" rows="3" placeholder="25"></textarea></div>
+        </div>
+        <div class="form-group" style="margin-bottom:16px;">
+          <label style="font-family:var(--font-mono);font-size:0.7rem;letter-spacing:2px;color:var(--neon-blue);">ALLOWED LANGUAGES</label>
+          <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;">
+            <label style="display:flex;gap:6px;align-items:center;font-size:0.9rem;"><input type="checkbox" name="cap-lang" value="python" checked/> Python</label>
+            <label style="display:flex;gap:6px;align-items:center;font-size:0.9rem;"><input type="checkbox" name="cap-lang" value="c++"/> C++</label>
+            <label style="display:flex;gap:6px;align-items:center;font-size:0.9rem;"><input type="checkbox" name="cap-lang" value="java"/> Java</label>
+            <label style="display:flex;gap:6px;align-items:center;font-size:0.9rem;"><input type="checkbox" name="cap-lang" value="javascript"/> JavaScript</label>
+            <label style="display:flex;gap:6px;align-items:center;font-size:0.9rem;"><input type="checkbox" name="cap-lang" value="c"/> C</label>
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:20px;">
+          <label style="font-family:var(--font-mono);font-size:0.7rem;letter-spacing:2px;color:var(--neon-blue);">HIDDEN TEST CASES</label>
+          <div id="cap-tcs" style="display:flex;flex-direction:column;gap:10px;margin-top:10px;"></div>
+          <button class="btn-sm secondary" onclick="addCaTestCase()" style="margin-top:10px;">+ Add Test Case</button>
+        </div>
+        <div id="cap-modal-msg" style="display:none;margin-bottom:12px;padding:10px;border-radius:8px;font-family:var(--font-mono);font-size:0.72rem;"></div>
+        <div style="display:flex;gap:12px;">
+          <button id="cap-save-btn" onclick="saveCaProblem()" class="btn-sm primary" style="flex:1;padding:14px;">💾 SAVE TO FIREBASE</button>
+          <button onclick="document.getElementById('ca-prob-modal').classList.remove('show')" class="btn-sm secondary" style="flex:1;padding:14px;">✕ Cancel</button>
+        </div>
+      </div>
+    </div>
+    <!-- CODING ARENA ADDITION END: Add Problem Modal -->
+
+    <script src="script.js"></script>
+    <script>
+    /* ============================================================
+       CSSC ADMIN PANEL
+       ============================================================ */
+    (function () {
+        // Hashed credentials (SHA-256) — username: CSSC#2026 | password: Cssc#2026
+        const ADMIN_HASH_U = 'db3c82b2507f88c9498fd8174a2566cad142c88669e3a4659ec11f09ce0f9ad6';
+        const ADMIN_HASH_P = '6e07ee799bbd99af612fe195bfc3d2eabbc81a1af0579cc5fe70d2896e7d25fa';
+        
+        async function sha256(str) {
+            const buffer = new TextEncoder().encode(str);
+            const hash = await crypto.subtle.digest('SHA-256', buffer);
+            return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+        const SESSION_KEY = 'cssc_admin_session';
+        const SCHED_KEY   = 'cssc_quiz_schedule';
+
+        const loginPage   = document.getElementById('admin-login');
+        const dashboard   = document.getElementById('admin-dashboard');
+        const loginForm   = document.getElementById('admin-login-form');
+        const loginError  = document.getElementById('login-error');
+        const logoutBtn   = document.getElementById('logout-btn');
+
+        // ─── Styled Modal (replaces alert/confirm) ────────────────────
+        function showModal({ icon = '🚨', title, msg, confirmText = 'OK', cancelText = null, onConfirm, onCancel }) {
+            const overlay = document.getElementById('cssc-modal');
+            document.getElementById('modal-icon').textContent = icon;
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-msg').textContent = msg;
+            const confirmBtn = document.getElementById('modal-confirm');
+            const cancelBtn  = document.getElementById('modal-cancel');
+            confirmBtn.textContent = confirmText;
+            cancelBtn.style.display = cancelText ? 'inline-block' : 'none';
+            if (cancelText) cancelBtn.textContent = cancelText;
+
+            confirmBtn.onclick = () => { overlay.classList.remove('show'); if (onConfirm) onConfirm(); };
+            cancelBtn.onclick  = () => { overlay.classList.remove('show'); if (onCancel) onCancel(); };
+            overlay.classList.add('show');
+        }
+
+        // ─── Session Check ────────────────────────────────────────
+        if (sessionStorage.getItem(SESSION_KEY)) {
+            showDashboard(sessionStorage.getItem(SESSION_KEY));
+        }
+
+        // ─── Login ───────────────────────────────────────────────
+        loginForm.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const u = document.getElementById('admin-username').value.trim();
+            const p = document.getElementById('admin-password').value;
+            loginError.classList.remove('show');
+
+            const hU = await sha256(u);
+            const hP = await sha256(p);
+
+            if (hU === ADMIN_HASH_U && hP === ADMIN_HASH_P) {
+                sessionStorage.setItem(SESSION_KEY, u);
+                showDashboard(u);
+            } else {
+                loginError.classList.add('show');
+                document.getElementById('admin-password').value = '';
+            }
+        });
+
+        // ─── Logout ──────────────────────────────────────────────
+        logoutBtn.addEventListener('click', () => {
+            sessionStorage.removeItem(SESSION_KEY);
+            dashboard.style.display = 'none';
+            loginPage.style.display = 'flex';
+        });
+
+        // ─── Show Dashboard ──────────────────────────────────────
+        function showDashboard(username) {
+            loginPage.style.display = 'none';
+            dashboard.style.display = 'block';
+            document.getElementById('user-name-display').textContent = username;
+            document.getElementById('user-avatar').textContent = username[0].toUpperCase();
+            window.scrollTo(0, 0);
+            loadMembers();
+            updateDashboardStats();
+            updateLaunchCountdown();
+            loadScheduleState();
+            // Pre-load quiz list for the builder selector
+            setTimeout(() => { if (typeof refreshQuizList === 'function') refreshQuizList(); }, 100);
+        }
+
+        // ─── Sidebar Navigation ──────────────────────────────────
+        document.querySelectorAll('.sidebar-nav a[data-section]').forEach(link => {
+            link.addEventListener('click', function (e) {
+                e.preventDefault();
+                const section = this.dataset.section;
+                document.querySelectorAll('.sidebar-nav a').forEach(a => a.classList.remove('active'));
+                this.classList.add('active');
+                document.getElementById('section-heading').textContent = {
+                    overview: 'Systems Overview',
+                    'quiz-mgmt': 'Quiz Creation Engine',
+                    members: 'Member Management',
+                    quiz: 'Quiz Session Logs',
+                    'coding-arena': 'Coding Arena Management'  /* CODING ARENA ADDITION */
+                }[section] || 'Overview';
+
+                document.getElementById('section-overview').style.display    = section === 'overview'      ? 'block' : 'none';
+                document.getElementById('section-quiz-mgmt').style.display   = section === 'quiz-mgmt'     ? 'block' : 'none';
+                document.getElementById('section-members').style.display     = section === 'members'       ? 'block' : 'none';
+                document.getElementById('section-quiz').style.display        = section === 'quiz'           ? 'block' : 'none';
+                // Refresh quiz list when entering builder
+                if (section === 'quiz-mgmt' && typeof refreshQuizList === 'function') refreshQuizList();
+                /* CODING ARENA ADDITION */
+                const caSection = document.getElementById('section-coding-arena');
+                if (caSection) caSection.style.display = section === 'coding-arena' ? 'block' : 'none';
+            });
+        });
+
+        // ─── Quiz Builder Tabs ──────────────────────────────────
+        document.querySelectorAll('.builder-tab').forEach(tab => {
+            tab.addEventListener('click', function () {
+                document.querySelectorAll('.builder-tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.builder-section').forEach(s => s.classList.remove('active'));
+                
+                this.classList.add('active');
+                document.getElementById('b-tab-' + this.dataset.bTab).classList.add('active');
+            });
+        });
+
+        // ─── Load Members ───────────────────────────
+        function loadMembers() {
+            let members = [];
+            const saved = localStorage.getItem('cssc_members');
+            if (saved) {
+                try {
+                    members = JSON.parse(saved);
+                } catch(e) {}
+            }
+            renderMembers(members);
+            document.getElementById('stat-total-members').textContent = members.length;
+        }
+
+        window.saveNewMember = function() {
+            const name = document.getElementById('m-name').value;
+            const dept = document.getElementById('m-dept').value;
+            const year = document.getElementById('m-year').value;
+            const interest = document.getElementById('m-interest').value;
+            const status = document.getElementById('m-status').value;
+
+            if(!name || !dept) return alert('Name and Department are required!');
+
+            let members = [];
+            const saved = localStorage.getItem('cssc_members');
+            if (saved) { try { members = JSON.parse(saved); } catch(e){} }
+
+            const newId = members.length > 0 ? Math.max(...members.map(m => m.id)) + 1 : 1;
+            members.push({
+                id: newId,
+                name,
+                department: dept,
+                year,
+                interest,
+                status
+            });
+
+            localStorage.setItem('cssc_members', JSON.stringify(members));
+            
+            document.getElementById('m-name').value = '';
+            document.getElementById('m-dept').value = '';
+            document.getElementById('m-year').value = '';
+            document.getElementById('m-interest').value = '';
+            
+            document.getElementById('m-modal').classList.remove('show');
+            showModal({icon: '✅', title: 'Member Added', msg: `${name} has been securely added to the club registry.`, confirmText: 'Done'});
+            loadMembers();
+        };
+
+        function renderMembers(members) {
+            const tbody = document.getElementById('members-table-body');
+            if (!members.length) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:32px;color:var(--text-muted);">No members registered yet.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = members.map((m, i) => `
+                <tr>
+                    <td style="font-family:var(--font-mono);font-size:0.75rem;color:var(--text-muted)">#${String(i + 1).padStart(3, '0')}</td>
+                    <td style="font-weight:600;color:var(--text-primary)">${m.name || m.full_name || '—'}</td>
+                    <td>${m.department || '—'}</td>
+                    <td>${m.year || '—'}</td>
+                    <td style="color:var(--text-secondary)">${m.interest || '—'}</td>
+                    <td><span class="status-badge ${(m.status || 'Active').toLowerCase() === 'active' ? 'active' : 'pending'}">${m.status || 'Active'}</span></td>
+                    <td>
+                        <button class="table-action-btn danger" onclick="deleteMember(${m.id})">🗑 Remove</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // ─── Stats ───────────────────────────────────────────────
+        function updateDashboardStats() {
+            document.getElementById('stat-quiz-attempts').textContent = '12';
+        }
+
+        // ─── Launch Countdown (sidebar) ──────────────────────────
+        function updateLaunchCountdown() {
+            const launchDate = new Date('2026-03-25T00:00:00+05:30');
+            const now = new Date();
+            const diff = launchDate - now;
+            const el = document.getElementById('days-to-launch');
+            if (el) {
+                if (diff > 0) {
+                    const days = Math.floor(diff / 86400000);
+                    el.textContent = `${days} days remaining`;
+                } else {
+                    el.textContent = '🎉 Club Launched!';
+                }
+            }
+        }
+
+        // ─── Quiz Schedule ────────────────────────────────────────
+
+        function loadScheduleState() {
+            const SCHED_KEY = 'cssc_quiz_schedule';
+            const saved = JSON.parse(localStorage.getItem(SCHED_KEY) || 'null');
+            const startEl = document.getElementById('quiz-start-time');
+            const endEl   = document.getElementById('quiz-end-time');
+            const statusCard = document.getElementById('scheduler-status-card');
+            const statusText = document.getElementById('scheduler-status-text');
+            const liveBadge  = document.getElementById('scheduler-live-badge');
+            const statTime   = document.getElementById('stat-quiz-schedule-time');
+            const statSub    = document.getElementById('stat-quiz-schedule-sub');
+
+            if (saved && saved.startTime) {
+                // Populate fields
+                if (startEl) startEl.value = saved.startTime;
+                if (endEl && saved.endTime) endEl.value = saved.endTime;
+
+                // Show status card
+                if (statusCard) statusCard.style.display = 'block';
+
+                const startDt = new Date(saved.startTime);
+                const endDt   = saved.endTime ? new Date(saved.endTime) : null;
+                const now     = new Date();
+
+                const fmtDate = dt => dt.toLocaleString('en-IN', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' });
+
+                let statusMsg = `Opens: ${fmtDate(startDt)}`;
+                if (endDt) statusMsg += ` → Closes: ${fmtDate(endDt)}`;
+                if (statusText) statusText.textContent = statusMsg;
+
+                // Dynamic badge
+                if (liveBadge) {
+                    if (now < startDt) {
+                        liveBadge.textContent = '⏳ UPCOMING';
+                        liveBadge.style.borderColor  = 'rgba(255,159,67,0.4)';
+                        liveBadge.style.color        = '#ff9f43';
+                        liveBadge.style.background   = 'rgba(255,159,67,0.07)';
+                    } else if (endDt && now > endDt) {
+                        liveBadge.textContent = '🔴 CLOSED';
+                        liveBadge.style.borderColor  = 'rgba(255,71,87,0.4)';
+                        liveBadge.style.color        = '#ff4757';
+                        liveBadge.style.background   = 'rgba(255,71,87,0.07)';
+                    } else {
+                        liveBadge.textContent = '🟢 LIVE NOW';
+                        liveBadge.style.borderColor  = 'rgba(0,255,136,0.4)';
+                        liveBadge.style.color        = 'var(--neon-green)';
+                        liveBadge.style.background   = 'rgba(0,255,136,0.07)';
+                    }
+                }
+
+                // Overview stat card
+                if (statTime) {
+                    const hhmm = startDt.toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit', hour12:true });
+                    const mmdd = startDt.toLocaleDateString('en-IN', { day:'2-digit', month:'short' });
+                    statTime.textContent = hhmm + ' · ' + mmdd;
+                    statTime.style.fontSize = '0.85rem';
+                }
+                if (statSub) {
+                    const now2 = new Date();
+                    if (now2 < startDt) statSub.textContent = '⏳ Starts in ' + Math.ceil((startDt-now2)/60000) + ' min';
+                    else if (endDt && now2 > endDt)  statSub.textContent = '🔴 Quiz window closed';
+                    else statSub.textContent = '🟢 Quiz is LIVE now';
+                }
+            } else {
+                if (statusCard) statusCard.style.display = 'none';
+                if (statTime) { statTime.textContent = 'NOT SET'; statTime.style.fontSize = '1.1rem'; }
+                if (statSub)  statSub.textContent = 'Click to configure';
+            }
+        }
+
+        window.saveQuizSchedule = async function () {
+            // First check if Title is filled
+            const title = (document.getElementById('gs-title')?.value || '').trim();
+            if (!title) {
+                 showModal({ 
+                     icon: '⚠️', 
+                     title: 'No Quiz Selected', 
+                     msg: 'You are currently on a blank "New Quiz" template. To change the schedule of an existing quiz, please select it from the dropdown at the top of the page first! Otherwise, provide a Quiz Title in General Settings.', 
+                     confirmText: 'Got It' 
+                 });
+                 document.querySelectorAll('.builder-tab').forEach(t => t.classList.remove('active'));
+                 document.querySelectorAll('.builder-section').forEach(s => s.classList.remove('active'));
+                 document.querySelector('[data-b-tab=general]').classList.add('active');
+                 document.getElementById('b-tab-general').classList.add('active');
+                 return;
+            }
+
+            // Force status to "active" so the schedule is broadcast to the public lobby
+            const statusEl = document.getElementById('gs-status');
+            if (statusEl && statusEl.value !== 'active') {
+                statusEl.value = 'active';
+            }
+
+            const btn = document.querySelector('button[onclick="saveQuizSchedule()"]');
+            if (btn) btn.textContent = '⏳ Saving...';
+            
+            // Trigger the main save process so it writes to MongoDB
+            if (typeof saveAndDeployQuiz === 'function') {
+                const success = await saveAndDeployQuiz();
+                if (success === false) {
+                    if (btn) btn.innerHTML = '💾 Save Schedule';
+                    return; // Validation failed
+                }
+            }
+
+            const msgEl = document.getElementById('schedule-save-msg');
+            if (msgEl) {
+                msgEl.style.display = 'block';
+                msgEl.style.background = 'rgba(0,255,136,0.1)';
+                msgEl.style.color = 'var(--neon-green)';
+                msgEl.textContent = '✓ Schedule saved and quiz deployed as Active!';
+                setTimeout(() => msgEl.style.display = 'none', 3000);
+            }
+            if (btn) btn.innerHTML = '💾 Save Schedule';
+
+            // Sync the local UI badge to prove to the user it was saved
+            const startDt = document.getElementById('quiz-start-time')?.value;
+            const endDt   = document.getElementById('quiz-end-time')?.value;
+            if (startDt) {
+                localStorage.setItem('cssc_quiz_schedule', JSON.stringify({
+                    startTime: startDt,
+                    endTime:   endDt || null
+                }));
+                if (typeof loadScheduleState === 'function') loadScheduleState();
+            }
+        };
+
+        window.clearQuizSchedule = async function () {
+            document.getElementById('quiz-start-time').value = '';
+            document.getElementById('quiz-end-time').value = '';
+            
+            const btn = document.querySelector('button[onclick="clearQuizSchedule()"]');
+            if (btn) btn.textContent = '⏳ Clearing...';
+
+            if (typeof saveAndDeployQuiz === 'function') await saveAndDeployQuiz();
+
+            const msgEl = document.getElementById('schedule-save-msg');
+            if (msgEl) {
+                msgEl.style.display = 'block';
+                msgEl.style.background = 'rgba(255,71,87,0.1)';
+                msgEl.style.color = '#ff4757';
+                msgEl.textContent = '🗑 Schedule cleared. Quiz is now always open.';
+                setTimeout(() => msgEl.style.display = 'none', 3000);
+            }
+            if (btn) btn.innerHTML = '🗑 Clear Schedule';
+        };
+
+        // ─── Export CSV ──────────────────────────────────────────
+        window.exportCSV = function () {
+            const rows = [['#', 'Name', 'Department', 'Year', 'Interest', 'Status']];
+            document.querySelectorAll('#members-table-body tr').forEach((row, i) => {
+                const cells = [...row.querySelectorAll('td')].map(td => td.textContent.trim());
+                if (cells.length > 1) rows.push(cells);
+            });
+            const csv = rows.map(r => r.join(',')).join('\n');
+            const a = document.createElement('a');
+            a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+            a.download = 'cssc_members.csv';
+            a.click();
+        };
+
+        window.deleteMember = function (id) {
+            showModal({
+                icon: '🗑️',
+                title: 'Remove Member',
+                msg: `Are you sure you want to remove member #${id} from the records? This action cannot be undone.`,
+                confirmText: 'Yes, Remove',
+                cancelText: 'Cancel',
+                onConfirm: () => {
+                    showModal({
+                        icon: '✅',
+                        title: 'Member Removed',
+                        msg: `Member #${id} has been removed from the registry. Connect the backend to persist this action.`,
+                        confirmText: 'OK'
+                    });
+                }
+            });
+        };
+        // ─── Quiz Features: CSV Export ───────────────────────────
+        document.getElementById('export-csv-btn')?.addEventListener('click', () => {
+            // Export from current Firebase table data
+            const results = window.__fbAllResults || [];
+            if (!results.length) { showModal({ icon: '⚠️', title: 'No Data', msg: 'No quiz results to export yet.', confirmText: 'OK' }); return; }
+            const headers = ['#','Name','Email','Dept','Round','Round Name','Score','Total','%','Time(sec)','Violations','Auto-Submitted','Status','Timestamp'];
+            const rows = results.map((r, i) => [
+                i + 1,
+                `"${r.name || ''}"`       ,
+                `"${r.email || ''}"`      ,
+                `"${r.department || ''}"` ,
+                r.round                   ,
+                `"${r.roundName || ''}"` ,
+                r.score                   ,
+                r.totalQuestions          ,
+                r.percentage + '%'        ,
+                r.timeTakenSecs           ,
+                r.violations              ,
+                r.autoSubmitted ? 'Yes' : 'No',
+                r.status                  ,
+                r.timestamp ? new Date(r.timestamp.seconds * 1000).toLocaleString('en-IN') : ''
+            ]);
+            const csv = [headers, ...rows].map(r => r.join(',')).join('\n');
+            const a = document.createElement('a');
+            a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+            a.download = `CSSC_QuizResults_${new Date().getTime()}.csv`;
+            a.click();
+        });
+
+        // ─── Quiz Features: File Upload Drag & Drop ────────────────
+        const uploadZone = document.getElementById('csv-upload-zone');
+        if (uploadZone) {
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                uploadZone.addEventListener(eventName, preventDefaults, false);
+            });
+
+            function preventDefaults (e) { e.preventDefault(); e.stopPropagation(); }
+
+            ['dragenter', 'dragover'].forEach(eventName => {
+                uploadZone.addEventListener(eventName, () => uploadZone.style.borderColor = 'var(--neon-green)', false);
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                uploadZone.addEventListener(eventName, () => uploadZone.style.borderColor = '', false);
+            });
+
+            uploadZone.addEventListener('drop', handleDrop, false);
+
+            function handleDrop(e) {
+                const dt = e.dataTransfer;
+                const files = dt.files;
+                if(files.length > 0) {
+                    showModal('☁️', 'Processing Upload', `Analyzing ${files[0].name}...`, 'Got it');
+                }
+            }
+        }
+
+        // ─── Quiz Builder Engine ───────────────────────────────────────────
+        const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+        const API = isLocal ? 'http://localhost:5003/api' : '/api';
+        let currentQuizId = null;   // null = creating new
+        let draftQuestions = [];    // questions staged for current draft
+        let editingQIndex  = null;  // index in draftQuestions being edited
+
+        // Show inline status message
+        function showBuilderMsg(elId, type, msg, autohide = 4000) {
+            const el = document.getElementById(elId);
+            if (!el) return;
+            el.style.display = 'block';
+            el.style.background = type === 'success' ? 'rgba(0,255,136,0.07)' : 'rgba(255,71,87,0.07)';
+            el.style.border     = type === 'success' ? '1px solid rgba(0,255,136,0.3)' : '1px solid rgba(255,71,87,0.3)';
+            el.style.color      = type === 'success' ? 'var(--neon-green)' : '#ff4757';
+            el.textContent      = msg;
+            if (autohide) setTimeout(() => el.style.display = 'none', autohide);
+        }
+
+        // ── Collect all form values into a quiz object ──────────────
+        function collectBuilderData() {
+            const title    = (document.getElementById('gs-title')?.value || '').trim();
+            const category = (document.getElementById('gs-category')?.value || '').trim().toLowerCase().replace(/\s+/g, '-');
+            const duration = parseInt(document.getElementById('gs-duration')?.value || '10');
+            const status   = document.getElementById('gs-status')?.value || 'draft';
+            const timerDuration = parseInt(document.getElementById('tmr-duration')?.value || duration);
+
+            return {
+                title,
+                description:    document.getElementById('gs-description')?.value || '',
+                category:       category || title.toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-'),
+                difficultyTier: document.getElementById('gs-difficulty')?.value || 'Beginner (Recruit)',
+                durationMinutes: duration || timerDuration,
+                status,
+                scheduleStart:  document.getElementById('quiz-start-time')?.value || null,
+                scheduleEnd:    document.getElementById('quiz-end-time')?.value || null,
+                maxAttempts:    parseInt(document.getElementById('acc-max-attempts')?.value || '1'),
+                accessCode:     document.getElementById('acc-access-code')?.value || '',
+                settings: {
+                    shuffleQuestions:     document.getElementById('beh-shuffle-q')?.checked ?? true,
+                    shuffleOptions:       document.getElementById('beh-shuffle-opts')?.checked ?? true,
+                    oneQuestionAtATime:   document.getElementById('beh-one-at-a-time')?.checked ?? true,
+                    allowBackNav:         document.getElementById('beh-allow-back')?.checked ?? false,
+                    maxQuestionsDisplay:  parseInt(document.getElementById('beh-max-display')?.value || '0'),
+                    perQuestionTimerSec:  parseInt(document.getElementById('tmr-per-question')?.value || '0'),
+                    strictTimeSubmit:     document.getElementById('tmr-strict-submit')?.checked ?? true,
+                    enforceFullscreen:    document.getElementById('ac-fullscreen')?.checked ?? true,
+                    detectTabSwitch:      document.getElementById('ac-tab-switch')?.checked ?? true,
+                    disableRightClick:    document.getElementById('ac-right-click')?.checked ?? true,
+                    disableCopyPaste:     document.getElementById('ac-copy-paste')?.checked ?? true,
+                    maxViolations:        parseInt(document.getElementById('ac-max-warnings')?.value || '3'),
+                    autoGenerateCert:     document.getElementById('cert-auto-gen')?.checked ?? true,
+                    passingScorePercent:  parseInt(document.getElementById('cert-pass-score')?.value || '80'),
+                    showDetailedAnalytics: document.getElementById('cert-show-analytics')?.checked ?? true,
+                    uiTheme:             document.getElementById('ui-theme')?.value || 'Dark Mode (CSSC)',
+                    showProgressBar:     document.getElementById('ui-progress-bar')?.checked ?? true,
+                    showQuestionNumbers: document.getElementById('ui-show-numbers')?.checked ?? true,
+                }
+            };
+        }
+
+        // ── Populate form fields from a quiz object ──────────────────
+        function populateBuilderForm(quiz) {
+            const set = (id, val) => { const el = document.getElementById(id); if (el) el.value = val ?? ''; };
+            const chk = (id, val) => { const el = document.getElementById(id); if (el) el.checked = !!val; };
+            const sel = (id, val) => { const el = document.getElementById(id); if (el && val !== undefined) el.value = val; };
+
+            set('gs-title',       quiz.title);
+            set('gs-category',    quiz.category);
+            sel('gs-difficulty',  quiz.difficultyTier);
+            sel('gs-status',      quiz.status);
+            set('gs-duration',    quiz.durationMinutes);
+            set('gs-description', quiz.description);
+
+            // Access Control
+            set('quiz-start-time', quiz.scheduleStart ? new Date(quiz.scheduleStart).toISOString().slice(0,16) : '');
+            set('quiz-end-time',   quiz.scheduleEnd   ? new Date(quiz.scheduleEnd).toISOString().slice(0,16)   : '');
+            set('acc-max-attempts', quiz.maxAttempts ?? 1);
+            set('acc-access-code',  quiz.accessCode   ?? '');
+
+            const s = quiz.settings || {};
+            // Behavior
+            chk('beh-shuffle-q',    s.shuffleQuestions    ?? true);
+            chk('beh-shuffle-opts', s.shuffleOptions      ?? true);
+            chk('beh-one-at-a-time',s.oneQuestionAtATime  ?? true);
+            chk('beh-allow-back',   s.allowBackNav        ?? false);
+            set('beh-max-display',  s.maxQuestionsDisplay ?? 0);
+            // Timer
+            set('tmr-duration',     quiz.durationMinutes  ?? 10);
+            set('tmr-per-question', s.perQuestionTimerSec ?? 0);
+            chk('tmr-strict-submit',s.strictTimeSubmit    ?? true);
+            // Anti-Cheat
+            chk('ac-fullscreen',    s.enforceFullscreen   ?? true);
+            chk('ac-tab-switch',    s.detectTabSwitch     ?? true);
+            chk('ac-right-click',   s.disableRightClick   ?? true);
+            chk('ac-copy-paste',    s.disableCopyPaste    ?? true);
+            sel('ac-max-warnings',  String(s.maxViolations ?? 3));
+            // Certs
+            chk('cert-auto-gen',       s.autoGenerateCert     ?? true);
+            set('cert-pass-score',     s.passingScorePercent  ?? 80);
+            chk('cert-show-analytics', s.showDetailedAnalytics ?? true);
+            // UI
+            sel('ui-theme',        s.uiTheme              ?? 'Dark Mode (CSSC)');
+            chk('ui-progress-bar', s.showProgressBar      ?? true);
+            chk('ui-show-numbers', s.showQuestionNumbers  ?? true);
+        }
+
+        // ── Refresh quiz list in the selector ────────────────────────
+        window.refreshQuizList = async function() {
+            try {
+                const res  = await fetch(`${API}/admin/quizzes`);
+                const data = await res.json();
+                const sel  = document.getElementById('quiz-selector');
+                const prevVal = sel.value;
+                sel.innerHTML = '<option value="new">➕ Create New Quiz</option>';
+                (Array.isArray(data) ? data : []).forEach(q => {
+                    const icon = q.status === 'active' ? '✅' : q.status === 'archived' ? '📦' : '📝';
+                    const opt  = document.createElement('option');
+                    opt.value  = q._id;
+                    opt.textContent = `${icon} ${q.title} (${q.category})`;
+                    sel.appendChild(opt);
+                });
+                if (prevVal && prevVal !== 'new') sel.value = prevVal;
+            } catch(e) { console.warn('Could not load quiz list:', e); }
+        };
+
+        // ── Load a quiz for editing ───────────────────────────────────
+        window.loadQuizForEditing = async function(quizId) {
+            if (quizId === 'new') {
+                discardDraft(true); // silent reset
+                return;
+            }
+            try {
+                const [qRes, qsRes] = await Promise.all([
+                    fetch(`${API}/admin/quizzes/${quizId}`),
+                    fetch(`${API}/admin/quizzes/${quizId}/questions`)
+                ]);
+                const quiz      = await qRes.json();
+                const questions = await qsRes.json();
+
+                if (quiz.error) { showBuilderMsg('gs-save-indicator','error','⚠️ Quiz not found.'); return; }
+
+                currentQuizId  = quizId;
+                draftQuestions = questions;
+                populateBuilderForm(quiz);
+                renderQuestionsPanel();
+                loadScheduleState();
+                showBuilderMsg('gs-save-indicator', 'success', `✅ Loaded: "${quiz.title}" (${questions.length} questions)`);
+            } catch(e) {
+                showBuilderMsg('gs-save-indicator', 'error', '❌ Failed to load quiz from backend.');
+            }
+        };
+
+        // ── Save & Deploy ─────────────────────────────────────────────
+        window.saveAndDeployQuiz = async function() {
+            const data = collectBuilderData();
+
+            if (!data.title) {
+                showBuilderMsg('gs-save-indicator', 'error', '⚠️ Quiz Title is required! (General Settings tab)');
+                // switch to general tab
+                document.querySelectorAll('.builder-tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.builder-section').forEach(s => s.classList.remove('active'));
+                document.querySelector('[data-b-tab=general]').classList.add('active');
+                document.getElementById('b-tab-general').classList.add('active');
+                return false;
+            }
+
+            const btn = document.getElementById('save-deploy-btn');
+            btn.textContent = '⏳ Saving...';
+            btn.disabled = true;
+
+            try {
+                let quiz;
+                if (currentQuizId) {
+                    // Update existing quiz
+                    const res = await fetch(`${API}/admin/quizzes/${currentQuizId}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(data)
+                    });
+                    quiz = await res.json();
+                } else {
+                    // Create new quiz
+                    const res = await fetch(`${API}/admin/quizzes`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(data)
+                    });
+                    quiz = await res.json();
+                    currentQuizId = quiz._id;
+                }
+
+                if (quiz.error) throw new Error(quiz.error);
+
+                // Save pending draftQuestions that don't yet have a DB id
+                for (const q of draftQuestions) {
+                    if (!q._id) {
+                        const qRes = await fetch(`${API}/admin/quizzes/${currentQuizId}/questions`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(q)
+                        });
+                        const saved = await qRes.json();
+                        q._id = saved._id;
+                    }
+                }
+
+                // Update quiz selector
+                await refreshQuizList();
+                document.getElementById('quiz-selector').value = currentQuizId;
+
+                // Show save indicator
+                const statusEl = document.getElementById('quiz-save-status');
+                statusEl.style.display = 'block';
+                setTimeout(() => statusEl.style.display = 'none', 3000);
+
+                showModal({
+                    icon: '✅',
+                    title: 'Quiz Saved & Deployed!',
+                    msg: `"${quiz.title}" has been ${data.status === 'active' ? 'deployed as ACTIVE — students can now see it in the lobby.' : 'saved as a DRAFT.'}`,
+                    confirmText: 'Awesome'
+                });
+
+                // Sync schedule to localStorage for quiz.html to pick up
+                const schedKey = 'cssc_quiz_schedule';
+                if (data.scheduleStart) {
+                    localStorage.setItem(schedKey, JSON.stringify({ startTime: data.scheduleStart, endTime: data.scheduleEnd }));
+                }
+                loadScheduleState();
+
+            } catch(err) {
+                showModal({ icon: '❌', title: 'Save Failed', msg: `Backend error: ${err.message}`, confirmText: 'OK' });
+                return false;
+            } finally {
+                btn.textContent = '💾 Save & Deploy Quiz';
+                btn.disabled = false;
+            }
+            return true;
+        };
+
+        // ── Discard Draft ──────────────────────────────────────────────
+        window.discardDraft = function(silent = false) {
+            const reset = () => {
+                currentQuizId  = null;
+                draftQuestions = [];
+                editingQIndex  = null;
+
+                // Clear all form fields
+                ['gs-title','gs-category','gs-description','gs-duration','tmr-duration','tmr-per-question',
+                 'beh-max-display','acc-max-attempts','acc-access-code','cert-pass-score',
+                 'quiz-start-time','quiz-end-time'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = el.type === 'number' ? (el.defaultValue || '0') : '';
+                });
+                // Reset selects
+                ['gs-difficulty','gs-status','ui-theme','ac-max-warnings'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.selectedIndex = 0;
+                });
+                // Reset checkboxes to defaults
+                ['beh-shuffle-q','beh-shuffle-opts','beh-one-at-a-time','tmr-strict-submit',
+                 'ac-fullscreen','ac-tab-switch','ac-right-click','ac-copy-paste',
+                 'cert-auto-gen','cert-show-analytics','ui-progress-bar','ui-show-numbers'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.checked = true;
+                });
+                document.getElementById('beh-allow-back') && (document.getElementById('beh-allow-back').checked = false);
+
+                document.getElementById('quiz-selector').value = 'new';
+                renderQuestionsPanel();
+            };
+
+            if (silent) { reset(); return; }
+
+            showModal({
+                icon: '🗑️',
+                title: 'Discard Draft?',
+                msg: 'This will clear all unsaved changes and reset the builder to a blank slate. Any already-saved questions will remain in the DB.',
+                confirmText: 'Yes, Discard',
+                cancelText: 'Cancel',
+                onConfirm: reset
+            });
+        };
+
+        // ─────────────────────────────────────────────────────────────
+        // QUESTIONS TAB
+        // ─────────────────────────────────────────────────────────────
+
+        function renderQuestionsPanel() {
+            const container  = document.getElementById('questions-list-container');
+            const emptyState = document.getElementById('empty-q-state');
+            if (!container) return;
+
+            if (!draftQuestions.length) {
+                if (emptyState) emptyState.style.display = 'block';
+                // clear any old rows
+                Array.from(container.children).forEach(c => { if (c !== emptyState) c.remove(); });
+                return;
+            }
+            if (emptyState) emptyState.style.display = 'none';
+
+            // Rebuild list
+            Array.from(container.children).forEach(c => { if (c !== emptyState) c.remove(); });
+
+            draftQuestions.forEach((q, idx) => {
+                const optLetters = ['A','B','C','D'];
+                const correctLabel = q.options && q.options[q.correctAnswerIndex] ? `${optLetters[q.correctAnswerIndex]}) ${q.options[q.correctAnswerIndex]}` : `Option ${q.correctAnswerIndex}`;
+                const diffColor = q.difficulty === 'Hard' ? '#ff4757' : q.difficulty === 'Easy' ? 'var(--neon-green)' : 'var(--neon-blue)';
+
+                const qDiv = document.createElement('div');
+                qDiv.className = 'setting-item';
+                qDiv.style.flexDirection = 'column';
+                qDiv.style.alignItems    = 'flex-start';
+                qDiv.style.gap           = '10px';
+                qDiv.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;width:100%;align-items:flex-start;gap:12px;">
+                        <div style="flex:1;">
+                            <div style="font-family:var(--font-mono);font-size:0.62rem;color:var(--text-muted);letter-spacing:1px;margin-bottom:4px;">Q${idx + 1} · <span style="color:${diffColor};">${q.difficulty || 'Medium'}</span> ${q._id ? '<span style="color:var(--neon-green);">· ✅ SAVED</span>' : '<span style="color:#ff9f43;">· 🕐 PENDING</span>'}</div>
+                            <div style="font-weight:600;color:var(--text-primary);margin-bottom:6px;">${q.questionText || q.text || ''}</div>
+                            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                                ${(q.options || []).map((o, oi) => `<span style="font-size:0.78rem;padding:2px 8px;border-radius:6px;background:${oi === q.correctAnswerIndex ? 'rgba(0,255,136,0.15)' : 'rgba(255,255,255,0.04)'};border:1px solid ${oi === q.correctAnswerIndex ? 'rgba(0,255,136,0.4)' : 'rgba(255,255,255,0.08)'};color:${oi === q.correctAnswerIndex ? 'var(--neon-green)' : 'var(--text-secondary)'};"><b>${optLetters[oi]}</b>) ${o}</span>`).join('')}
+                            </div>
+                        </div>
+                        <div style="display:flex;gap:8px;flex-shrink:0;">
+                            <button class="table-action-btn edit" onclick="openEditQuestion(${idx})">✏️ Edit</button>
+                            <button class="table-action-btn danger" onclick="deleteQuestion(${idx})">🗑️ Del</button>
+                        </div>
+                    </div>`;
+                container.appendChild(qDiv);
+            });
+        }
+
+        // Open question modal for ADD or EDIT
+        window.openEditQuestion = function(idx) {
+            editingQIndex = idx;
+            const q = draftQuestions[idx];
+            document.getElementById('q-prompt').value  = q.questionText || q.text || '';
+            document.getElementById('q-opt-0').value   = (q.options || [])[0] || '';
+            document.getElementById('q-opt-1').value   = (q.options || [])[1] || '';
+            document.getElementById('q-opt-2').value   = (q.options || [])[2] || '';
+            document.getElementById('q-opt-3').value   = (q.options || [])[3] || '';
+            document.getElementById('q-correct').value = String(q.correctAnswerIndex ?? 0);
+            document.getElementById('q-diff').value    = q.difficulty || 'Medium';
+            document.getElementById('q-modal').classList.add('show');
+        };
+
+        // Delete question
+        window.deleteQuestion = async function(idx) {
+            const q = draftQuestions[idx];
+            const doDelete = async () => {
+                if (q._id && currentQuizId) {
+                    try {
+                        await fetch(`${API}/admin/quizzes/${currentQuizId}/questions/${q._id}`, { method: 'DELETE' });
+                    } catch(e) { console.warn('Delete from DB failed:', e); }
+                }
+                draftQuestions.splice(idx, 1);
+                renderQuestionsPanel();
+            };
+            showModal({
+                icon: '🗑️',
+                title: 'Delete Question?',
+                msg: `Remove Q${idx + 1}: "${(q.questionText || q.text || '').substring(0, 60)}..."?`,
+                confirmText: 'Yes, Delete',
+                cancelText: 'Cancel',
+                onConfirm: doDelete
+            });
+        };
+
+        // Open fresh question modal
+        const origQModal = document.querySelector('[onclick*="q-modal"].btn-sm');
+        if (origQModal) {
+            origQModal.onclick = () => {
+                editingQIndex = null;
+                document.getElementById('q-prompt').value  = '';
+                document.getElementById('q-opt-0').value   = '';
+                document.getElementById('q-opt-1').value   = '';
+                document.getElementById('q-opt-2').value   = '';
+                document.getElementById('q-opt-3').value   = '';
+                document.getElementById('q-correct').value = '0';
+                document.getElementById('q-diff').value    = 'Medium';
+                document.getElementById('q-modal').classList.add('show');
+            };
+        }
+
+        // Expose to window for inline onclick
+        window.handleFileSelect = function(e) {
+            if(e.target.files.length > 0) processFile(e.target.files[0]);
+        };
+
+        window.deployRoundsToQuiz = async function() {
+            showModal('🚀', 'Deploy Quiz Data?', `Load ${Object.keys(parsedRoundsData).length} rounds into live DB?`, 'Yes!', async () => {
+                const statusEl = document.getElementById('upload-status');
+                statusEl.innerText = "Deploying to Virtual DB...";
+                statusEl.style.display = 'block';
+
+                try {
+                    const res = await fetch(`${API}/admin/quizzes/bulk`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ rounds: parsedRoundsData })
+                    });
+                    
+                    if (res.ok) {
+                        showModal('✅', 'Deployment Complete', 'Rounds successfully pushed to Virtual DB!', 'Awesome');
+                        statusEl.innerText = "Deployed successfully!";
+                        await refreshQuizList();
+                        setTimeout(loadOverview, 1000);
+                    } else {
+                        throw new Error("Failed to deploy API");
+                    }
+                } catch(err) {
+                    showModal('⚠️', 'Deployment Error', 'Failed to connect to backend.', 'Got It');
+                }
+            });
+        };
+
+        function processFile(file) {
+            const statusEl = document.getElementById('upload-status');
+            statusEl.style.display = 'block'; statusEl.style.color = 'var(--neon-blue)';
+            statusEl.innerText = `Reading ${file.name}...`;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const workbook = XLSX.read(e.target.result, {type: 'array'});
+                    parsedRoundsData = {};
+                    
+                    workbook.SheetNames.forEach(sheetName => {
+                        const roa = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], {header: 1});
+                        if(roa.length > 1) { 
+                            const headers = roa[0].map(h => String(h).toLowerCase().trim());
+                            const qIdx = headers.findIndex(h => h.includes('question') || h === 'q');
+                            let aIdx = headers.findIndex(h => h.includes('option a') || h === 'a' || h === 'option_a');
+                            let bIdx = headers.findIndex(h => h.includes('option b') || h === 'b' || h === 'option_b');
+                            let cIdx = headers.findIndex(h => h.includes('option c') || h === 'c' || h === 'option_c');
+                            let dIdx = headers.findIndex(h => h.includes('option d') || h === 'd' || h === 'option_d');
+                            const ansIdx = headers.findIndex(h => h.includes('answer') || h === 'correct' || h === 'ans');
+                            
+                            if (qIdx !== -1 && ansIdx !== -1) {
+                                let questions = [];
+                                for(let i=1; i<roa.length; i++) {
+                                    const row = roa[i];
+                                    if(!row[qIdx]) continue;
+                                    let opts = [];
+                                    if (aIdx !== -1 && row[aIdx]) opts.push(row[aIdx]);
+                                    if (bIdx !== -1 && row[bIdx]) opts.push(row[bIdx]);
+                                    if (cIdx !== -1 && row[cIdx]) opts.push(row[cIdx]);
+                                    if (dIdx !== -1 && row[dIdx]) opts.push(row[dIdx]);
+                                    questions.push({ question: row[qIdx], options: opts.filter(Boolean), answer: row[ansIdx] });
+                                }
+                                if(questions.length > 0) parsedRoundsData[sheetName] = questions;
+                            }
+                        }
+                    });
+                    
+                    if (Object.keys(parsedRoundsData).length === 0) throw new Error("No questions found.");
+                    
+                    statusEl.style.color = 'var(--neon-green)';
+                    statusEl.innerText = `Successfully parsed ${Object.keys(parsedRoundsData).length} rounds!`;
+                    renderRoundTabs();
+                    
+                } catch(err) {
+                    statusEl.style.color = '#ff4757'; statusEl.innerText = `Error parsing file: ${err.message}`;
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function renderRoundTabs() {
+            document.getElementById('csv-upload-zone').style.display = 'none';
+            document.getElementById('round-tabs-bar').style.display = 'block';
+            document.getElementById('parsed-preview-area').style.display = 'block';
+            
+            const btnContainer = document.getElementById('round-tab-buttons');
+            btnContainer.innerHTML = '';
+            
+            Object.keys(parsedRoundsData).forEach((round, idx) => {
+                const btn = document.createElement('button');
+                btn.className = `btn-sm ${idx===0 ? 'primary' : 'secondary'}`;
+                btn.style.padding = '4px 12px';
+                btn.innerText = `${round} (${parsedRoundsData[round].length} Qs)`;
+                btn.onclick = () => {
+                    Array.from(btnContainer.children).forEach(c => c.className = 'btn-sm secondary');
+                    btn.className = 'btn-sm primary';
+                    renderPreview(round);
+                };
+                btnContainer.appendChild(btn);
+            });
+            
+            if(Object.keys(parsedRoundsData).length > 0) renderPreview(Object.keys(parsedRoundsData)[0]);
+        }
+
+        function renderPreview(roundName) {
+            const list = document.getElementById('questions-preview-list');
+            list.innerHTML = '';
+            document.getElementById('preview-heading').innerText = `${roundName} Questions (${parsedRoundsData[roundName].length})`;
+            
+            parsedRoundsData[roundName].forEach((q, idx) => {
+                const optionsHtml = q.options.map(o => `<div style="font-size:0.8rem;color:var(--text-muted);display:inline-block;padding:2px 8px;background:rgba(255,255,255,0.05);border-radius:4px;margin-right:4px;">${o}</div>`).join('');
+                list.innerHTML += `
+                    <div style="background:var(--bg-card);padding:12px;border:1px solid var(--border);border-radius:8px;">
+                        <div style="display:flex;gap:12px;">
+                            <div style="color:var(--neon-blue);font-weight:bold;">Q${idx+1}</div>
+                            <div>
+                                <div style="margin-bottom:8px;">${q.question}</div><div>${optionsHtml}</div>
+                                <div style="font-size:0.85rem;color:var(--neon-green);margin-top:4px;">✓ Answer: ${q.answer}</div>
+                            </div>
+                        </div>
+                    </div>`;
+            });
+        }
+
+        window.deployRoundsToQuiz = function() {
+            if (!parsedRoundsData || Object.keys(parsedRoundsData).length === 0) return;
+            
+            let addedCount = 0;
+            // Iterate over all keys (sheets/rounds)
+            for (const roundName of Object.keys(parsedRoundsData)) {
+                const questions = parsedRoundsData[roundName];
+                questions.forEach(q => {
+                    let ansIdx = 0;
+                    if (q.answer) {
+                        const ansLower = String(q.answer).toLowerCase().trim();
+                        // if answer is A, B, C, D
+                        if (['a','b','c','d'].includes(ansLower)) {
+                            ansIdx = ansLower.charCodeAt(0) - 97; // a=0, b=1, c=2, d=3
+                        } 
+                        // if answer is exact text of option
+                        else {
+                            const exactMatch = q.options.findIndex(o => String(o).toLowerCase().trim() === ansLower);
+                            if (exactMatch !== -1) ansIdx = exactMatch;
+                        }
+                    }
+
+                    draftQuestions.push({
+                        questionText: q.question,
+                        options: q.options,
+                        correctAnswerIndex: ansIdx,
+                        difficulty: 'Medium'
+                    });
+                    addedCount++;
+                });
+            }
+            
+            showModal({ icon: '✅', title: 'Successfully Deployed', msg: `Added ${addedCount} questions. Click "Save & Deploy Quiz" to finalize your draft to the active database.`, confirmText: 'Awesome!' });
+            
+            // hide preview area
+            document.getElementById('csv-upload-zone').style.display = 'block';
+            document.getElementById('round-tabs-bar').style.display = 'none';
+            document.getElementById('parsed-preview-area').style.display = 'none';
+
+            // clear parse cache
+            parsedRoundsData = {};
+
+            // render the questions list
+            renderQuestionsPanel();
+        };
+
+        // ─── saveNewQuestion ─────────────────────────────────────────
+        // Called by the Question Editor modal "Save to Draft" button
+        window.saveNewQuestion = async function() {
+            const questionText = document.getElementById('q-prompt').value.trim();
+            if (!questionText) {
+                alert('Please enter a question prompt!');
+                return;
+            }
+
+            const options = [
+                document.getElementById('q-opt-0').value.trim(),
+                document.getElementById('q-opt-1').value.trim(),
+                document.getElementById('q-opt-2').value.trim(),
+                document.getElementById('q-opt-3').value.trim(),
+            ].filter(o => o);
+
+            if (options.length < 2) {
+                alert('Please provide at least 2 options (A & B)!');
+                return;
+            }
+
+            const correctAnswerIndex = parseInt(document.getElementById('q-correct').value || '0');
+            const difficulty         = document.getElementById('q-diff').value || 'Medium';
+
+            const qData = { questionText, options, correctAnswerIndex, difficulty };
+
+            if (editingQIndex !== null) {
+                // Editing existing question
+                const existing = draftQuestions[editingQIndex];
+                Object.assign(existing, qData);
+
+                // If already saved to DB, update it
+                if (existing._id && currentQuizId) {
+                    try {
+                        await fetch(`${API}/admin/quizzes/${currentQuizId}/questions/${existing._id}`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(qData)
+                        });
+                    } catch(e) { console.warn('Update question DB failed:', e); }
+                }
+                editingQIndex = null;
+            } else {
+                // Adding new question to draft
+                draftQuestions.push(qData);
+            }
+
+            document.getElementById('q-modal').classList.remove('show');
+            renderQuestionsPanel();
+        };
+
+        let parsedRoundsData = {};
+
+    })();
+
+    </script>
+
+    <!-- ===== FIREBASE ADMIN LISTENER (ES Module) ===== -->
+    <script type="module">
+        import { initializeApp }   from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+        import { getFirestore, collection, query, orderBy, onSnapshot, doc, deleteDoc, updateDoc }
+                                   from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+
+        const firebaseConfig = {
+            apiKey:            'AIzaSyBDzUCgdQ2go81-Z7t-Ky7_wNBQryAUC7Q',
+            authDomain:        'cssc-quizes-system.firebaseapp.com',
+            projectId:         'cssc-quizes-system',
+            storageBucket:     'cssc-quizes-system.firebasestorage.app',
+            messagingSenderId: '499593375023',
+            appId:             '1:499593375023:web:836a3ea31fe9a1c29105da'
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db  = getFirestore(app);
+
+        // ─── Real-time listener ───────────────────────────────────
+        const q = query(collection(db, 'quiz_results'), orderBy('timestamp', 'desc'));
+
+        onSnapshot(q, (snapshot) => {
+            const results = [];
+            snapshot.forEach(doc => results.push({ id: doc.id, ...doc.data() }));
+            window.__fbAllResults = results;
+            window.renderFirebaseResults(results);
+        }, (err) => {
+            console.error('Firebase listener error:', err);
+            showBanner('❌ Firebase connection error: ' + err.message, 'error');
+        });
+
+        // ─── Delete all docs for a student ────────────────────────
+        window.deleteStudentResults = async function(email) {
+            const toDelete = (window.__fbAllResults || []).filter(r => (r.email || r.name || r.studentId) === email);
+            if (!toDelete.length) { showBanner('⚠️ No records found for this student.', 'error'); return; }
+            try {
+                await Promise.all(toDelete.map(r => deleteDoc(doc(db, 'quiz_results', r.id))));
+                showBanner(`✅ Deleted ${toDelete.length} record(s) for ${email}`, 'success');
+            } catch (err) {
+                showBanner('❌ Delete failed: ' + err.message, 'error');
+            }
+        };
+
+        // ─── Update a specific round doc ──────────────────────────
+        window.saveEditToFirebase = async function(docId, fields) {
+            try {
+                await updateDoc(doc(db, 'quiz_results', docId), fields);
+                showBanner('✅ Result updated and synced to Firebase!', 'success');
+                return true;
+            } catch (err) {
+                showBanner('❌ Update failed: ' + err.message, 'error');
+                return false;
+            }
+        };
+
+        function showBanner(msg, type) {
+            const el = document.getElementById('fb-status-banner');
+            if (!el) return;
+            el.style.display = 'block';
+            el.style.background = type === 'error' ? 'rgba(255,71,87,0.1)' : 'rgba(0,255,136,0.1)';
+            el.style.border     = type === 'error' ? '1px solid rgba(255,71,87,0.3)' : '1px solid rgba(0,255,136,0.3)';
+            el.style.color      = type === 'error' ? '#ff4757' : 'var(--neon-green)';
+            el.textContent = msg;
+            if (type !== 'error') setTimeout(() => el.style.display = 'none', 4000);
+        }
+    </script>
+
+    <script>
+    // ─── Firebase Results Renderer — ONE ROW PER STUDENT ───────────
+    function formatTime(secs) {
+        if (!secs && secs !== 0) return '—';
+        const m = Math.floor(secs / 60);
+        const s = secs % 60;
+        return `${m}m ${s}s`;
+    }
+
+    function formatTimestamp(ts) {
+        if (!ts || !ts.seconds) return '—';
+        return new Date(ts.seconds * 1000).toLocaleString('en-IN', {
+            day: '2-digit', month: 'short', year: 'numeric',
+            hour: '2-digit', minute: '2-digit'
+        });
+    }
+
+    function roundCell(r) {
+        if (!r) return `<span style="color:var(--text-muted);font-family:var(--font-mono);font-size:0.72rem;">—</span>`;
+        const pctColor = r.percentage >= 80 ? 'var(--neon-green)' : r.percentage >= 50 ? 'var(--neon-blue)' : '#ff4757';
+        const badge = r.status === 'PASSED'
+            ? `<span style="font-size:0.6rem;padding:2px 6px;border-radius:4px;background:rgba(0,255,136,0.12);color:var(--neon-green);border:1px solid rgba(0,255,136,0.3);">PASS</span>`
+            : `<span style="font-size:0.6rem;padding:2px 6px;border-radius:4px;background:rgba(255,71,87,0.12);color:#ff4757;border:1px solid rgba(255,71,87,0.3);">${r.autoSubmitted ? 'AUTO' : 'FAIL'}</span>`;
+        return `<div style="display:flex;flex-direction:column;gap:3px;">
+            <span style="font-family:var(--font-mono);font-weight:900;color:${pctColor};font-size:0.88rem;">${r.percentage}%</span>
+            <span style="font-family:var(--font-mono);font-size:0.65rem;color:var(--text-muted);">${r.score}/${r.totalQuestions}</span>
+            ${badge}
+        </div>`;
+    }
+
+    // ─── Global: stores docIds per student key per round ──────────
+    window.__studentDocIds = {};
+
+    window.renderFirebaseResults = function(allResults) {
+        // ── Group results by student email ──
+        const studentMap = {};
+        allResults.forEach(r => {
+            const key = r.email || r.studentId || r.name || 'unknown';
+            if (!studentMap[key]) {
+                studentMap[key] = {
+                    name:            r.name,
+                    email:           r.email,
+                    department:      r.department,
+                    rounds:          {},
+                    docIds:          {},   // { 1: docId, 2: docId, 3: docId }
+                    totalViolations: 0,
+                    lastTimestamp:   null
+                };
+            }
+            const s = studentMap[key];
+            s.rounds[r.round] = r;
+            s.docIds[r.round]  = r.id;   // track Firestore document ID
+            s.totalViolations += (r.violations || 0);
+            if (!s.lastTimestamp || (r.timestamp && r.timestamp.seconds > (s.lastTimestamp?.seconds || 0))) {
+                s.lastTimestamp = r.timestamp;
+            }
+        });
+
+        // Save for edit modal to use
+        window.__studentDocIds = Object.fromEntries(
+            Object.entries(studentMap).map(([k, v]) => [k, v.docIds])
+        );
+
+        const students = Object.values(studentMap);
+
+        // ── Stats ──
+        const totalStudents  = students.length;
+        const completedAll   = students.filter(s => s.rounds[1] && s.rounds[2] && s.rounds[3]).length;
+        const inProgress     = totalStudents - completedAll;
+        const allPcts        = allResults.map(r => r.percentage || 0);
+        const avgPct         = allPcts.length ? Math.round(allPcts.reduce((a,b)=>a+b,0) / allPcts.length) : 0;
+
+        const el = id => document.getElementById(id);
+        if (el('fb-stat-total'))    el('fb-stat-total').textContent    = totalStudents;
+        if (el('fb-stat-passed'))   el('fb-stat-passed').textContent   = completedAll;
+        if (el('fb-stat-failed'))   el('fb-stat-failed').textContent   = inProgress;
+        if (el('fb-stat-avg'))      el('fb-stat-avg').textContent      = avgPct + '%';
+        if (el('fb-stat-pass-pct')) el('fb-stat-pass-pct').textContent = totalStudents ? Math.round((completedAll/totalStudents)*100) + '% completed all' : '—';
+        if (el('fb-stat-update'))   el('fb-stat-update').textContent   = `Updated ${new Date().toLocaleTimeString('en-IN')}`;
+        if (el('stat-quiz-attempts')) el('stat-quiz-attempts').textContent = allResults.length;
+
+        const passedLabel = el('fb-stat-passed')?.closest('.stat-card')?.querySelector('.stat-card-label');
+        const failedLabel = el('fb-stat-failed')?.closest('.stat-card')?.querySelector('.stat-card-label');
+        const totalLabel  = el('fb-stat-total')?.closest('.stat-card')?.querySelector('.stat-card-label');
+        if (passedLabel) passedLabel.textContent = 'All 3 Done';
+        if (failedLabel) failedLabel.textContent = 'In Progress';
+        if (totalLabel)  totalLabel.textContent  = 'Total Students';
+
+        // ── Filters ──
+        const filterStatus = el('fb-filter-status')?.value || '';
+        const filterDept   = el('fb-filter-dept')?.value   || '';
+        let filtered = students;
+        if (filterStatus === 'COMPLETED')   filtered = filtered.filter(s => s.rounds[1] && s.rounds[2] && s.rounds[3]);
+        if (filterStatus === 'IN_PROGRESS') filtered = filtered.filter(s => !(s.rounds[1] && s.rounds[2] && s.rounds[3]));
+        if (filterDept) filtered = filtered.filter(s => s.department === filterDept);
+
+        const tbody = el('fb-results-tbody');
+        if (!tbody) return;
+
+        if (!filtered.length) {
+            tbody.innerHTML = `<tr><td colspan="12" style="text-align:center;padding:40px;color:var(--text-muted);">
+                <div style="font-size:1.5rem;margin-bottom:8px;">📋</div>
+                <div style="font-family:var(--font-mono);font-size:0.75rem;letter-spacing:2px;">NO STUDENTS MATCH FILTER</div>
+            </td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = filtered.map((s, i) => {
+            const roundsDone = [1,2,3].filter(r => s.rounds[r]).length;
+            const allDone    = roundsDone === 3;
+            const attemptedRounds = [1,2,3].filter(r => s.rounds[r]);
+            const overallPct = attemptedRounds.length
+                ? Math.round(attemptedRounds.reduce((sum, r) => sum + (s.rounds[r].percentage || 0), 0) / attemptedRounds.length)
+                : 0;
+            const overallColor  = overallPct >= 80 ? 'var(--neon-green)' : overallPct >= 50 ? 'var(--neon-blue)' : '#ff4757';
+            const progressBadge = allDone
+                ? `<span class="status-badge active">✓ COMPLETED</span>`
+                : `<span class="status-badge pending">${roundsDone}/3 ROUNDS</span>`;
+            const vColor = s.totalViolations > 0 ? '#ff4757' : 'var(--text-muted)';
+            const studentKey = encodeURIComponent(s.email || s.name || 'unknown');
+
+            return `
+            <tr>
+                <td style="font-family:var(--font-mono);font-size:0.7rem;color:var(--text-muted);">#${String(i+1).padStart(3,'0')}</td>
+                <td style="font-weight:700;color:var(--text-primary);">${s.name || '—'}</td>
+                <td style="font-size:0.78rem;color:var(--text-secondary);">${s.email || '—'}</td>
+                <td><span style="font-family:var(--font-mono);font-size:0.7rem;padding:3px 8px;border-radius:6px;background:rgba(0,212,255,0.08);color:var(--neon-blue);">${s.department || '—'}</span></td>
+                <td>${roundCell(s.rounds[1])}</td>
+                <td>${roundCell(s.rounds[2])}</td>
+                <td>${roundCell(s.rounds[3])}</td>
+                <td style="font-family:var(--font-mono);font-weight:900;color:${overallColor};font-size:1rem;">${overallPct}%</td>
+                <td style="font-family:var(--font-mono);color:${vColor};font-weight:700;">${s.totalViolations}</td>
+                <td>${progressBadge}</td>
+                <td style="font-size:0.78rem;color:var(--text-muted);">${formatTimestamp(s.lastTimestamp)}</td>
+                <td>
+                    <div style="display:flex;flex-direction:column;gap:6px;">
+                        <button onclick="openEditModal('${studentKey}', '${s.name || ''}', '${s.email || ''}')" style="padding:5px 10px;border-radius:7px;border:1px solid rgba(0,212,255,0.4);background:rgba(0,212,255,0.08);color:var(--neon-blue);font-family:var(--font-mono);font-size:0.65rem;letter-spacing:1px;cursor:pointer;transition:all 0.2s;white-space:nowrap;" onmouseover="this.style.background='rgba(0,212,255,0.18)'" onmouseout="this.style.background='rgba(0,212,255,0.08)'">✏️ EDIT</button>
+                        <button onclick="confirmDeleteStudent('${studentKey}', '${s.name || s.email || 'this student'}')" style="padding:5px 10px;border-radius:7px;border:1px solid rgba(255,71,87,0.4);background:rgba(255,71,87,0.08);color:#ff4757;font-family:var(--font-mono);font-size:0.65rem;letter-spacing:1px;cursor:pointer;transition:all 0.2s;white-space:nowrap;" onmouseover="this.style.background='rgba(255,71,87,0.2)'" onmouseout="this.style.background='rgba(255,71,87,0.08)'">🗑️ DELETE</button>
+                    </div>
+                </td>
+            </tr>`;
+        }).join('');
+    };
+
+    // ─── Open Edit Modal ─────────────────────────────────────────
+    window.openEditModal = function(encodedKey, name, email) {
+        const key = decodeURIComponent(encodedKey);
+        window.__editingStudentKey = key;
+        document.getElementById('edit-modal-student-info').textContent =
+            `STUDENT: ${name || email} // ${email}`;
+        // Pre-fill first available round
+        const docIds = window.__studentDocIds?.[key] || {};
+        const firstRound = [1,2,3].find(r => docIds[r]) || 1;
+        const sel = document.getElementById('edit-round-select');
+        sel.value = firstRound;
+        // Pre-fill round data
+        populateEditFields(firstRound, key);
+        sel.onchange = () => populateEditFields(parseInt(sel.value), key);
+
+        const modal = document.getElementById('edit-result-modal');
+        modal.style.display = 'flex';
+    };
+
+    function populateEditFields(round, key) {
+        const allResults = window.__fbAllResults || [];
+        const rec = allResults.find(r => (r.email || r.name || r.studentId) === key && r.round === round);
+        document.getElementById('edit-score').value      = rec ? rec.score      : '';
+        document.getElementById('edit-total').value      = rec ? rec.totalQuestions : '';
+        document.getElementById('edit-status').value     = rec ? rec.status     : 'FAILED';
+        document.getElementById('edit-violations').value = rec ? (rec.violations || 0) : 0;
+        const msgEl = document.getElementById('edit-modal-msg');
+        if (!rec) {
+            msgEl.textContent = `⚠️ No record found for Round ${round}. Saving will create it.`;
+            msgEl.style.display = 'block';
+            msgEl.style.color = '#ff9f43';
+            msgEl.style.background = 'rgba(255,159,67,0.08)';
+            msgEl.style.border = '1px solid rgba(255,159,67,0.3)';
+        } else {
+            msgEl.style.display = 'none';
+        }
+    }
+
+    // ─── Submit Edit ─────────────────────────────────────────────
+    window.submitEditResult = async function() {
+        const key   = window.__editingStudentKey;
+        const round = parseInt(document.getElementById('edit-round-select').value);
+        const score = parseInt(document.getElementById('edit-score').value);
+        const total = parseInt(document.getElementById('edit-total').value);
+        const status = document.getElementById('edit-status').value;
+        const violations = parseInt(document.getElementById('edit-violations').value) || 0;
+
+        const msgEl  = document.getElementById('edit-modal-msg');
+        const saveBtn = document.getElementById('edit-save-btn');
+
+        if (isNaN(score) || isNaN(total) || total < 1) {
+            msgEl.textContent = '⚠️ Please enter valid Score and Total Questions.';
+            msgEl.style.background = 'rgba(255,71,87,0.08)';
+            msgEl.style.border = '1px solid rgba(255,71,87,0.3)';
+            msgEl.style.color = '#ff4757';
+            msgEl.style.display = 'block';
+            return;
+        }
+
+        const percentage = Math.round((score / total) * 100);
+        const docId = window.__studentDocIds?.[key]?.[round];
+
+        if (!docId) {
+            msgEl.textContent = '⚠️ No existing Firestore record for this round. Cannot update.';
+            msgEl.style.background = 'rgba(255,71,87,0.08)';
+            msgEl.style.border = '1px solid rgba(255,71,87,0.3)';
+            msgEl.style.color = '#ff4757';
+            msgEl.style.display = 'block';
+            return;
+        }
+
+        saveBtn.textContent = '⌛ SYNCING...';
+        saveBtn.disabled = true;
+
+        const success = await window.saveEditToFirebase(docId, { score, totalQuestions: total, percentage, status, violations });
+
+        saveBtn.textContent = '💾 SAVE & SYNC';
+        saveBtn.disabled = false;
+
+        if (success) {
+            msgEl.textContent = `✅ Round ${round} updated! Score: ${score}/${total} (${percentage}%)`;
+            msgEl.style.background = 'rgba(0,255,136,0.07)';
+            msgEl.style.border = '1px solid rgba(0,255,136,0.3)';
+            msgEl.style.color = 'var(--neon-green)';
+            msgEl.style.display = 'block';
+            setTimeout(() => document.getElementById('edit-result-modal').style.display = 'none', 2000);
+        }
+    };
+
+    // ─── Confirm Delete ─────────────────────────────────────────
+    window.confirmDeleteStudent = function(encodedKey, name) {
+        const key = decodeURIComponent(encodedKey);
+        const modal = document.getElementById('cssc-modal');
+        if (modal) {
+            // Use existing CSSC modal if available
+            document.getElementById('modal-icon').textContent = '🗑️';
+            document.getElementById('modal-title').textContent = 'Delete All Records';
+            document.getElementById('modal-msg').textContent = `Delete ALL quiz records for "${name}"? This cannot be undone and will sync immediately to Firebase.`;
+            const confirmBtn = document.getElementById('modal-confirm');
+            const cancelBtn  = document.getElementById('modal-cancel');
+            confirmBtn.textContent = '🗑️ DELETE';
+            confirmBtn.style.background = '#ff4757';
+            cancelBtn.style.display = 'inline-block';
+            cancelBtn.textContent = 'Cancel';
+            confirmBtn.onclick = async () => {
+                modal.classList.remove('show');
+                confirmBtn.style.background = '';
+                await window.deleteStudentResults(key);
+            };
+            cancelBtn.onclick = () => { modal.classList.remove('show'); confirmBtn.style.background = ''; };
+            modal.classList.add('show');
+        } else {
+            if (confirm(`Delete ALL quiz records for "${name}"?`)) {
+                window.deleteStudentResults(key);
+            }
+        }
+    };
+
+    // Re-render on filter change
+    ['fb-filter-status','fb-filter-dept'].forEach(id => {
+        document.getElementById(id)?.addEventListener('change', () => {
+            if (window.__fbAllResults) window.renderFirebaseResults(window.__fbAllResults);
+        });
+    });
+    </script>
+
+    <!-- CODING ARENA ADDITION START: Add Problem Modal -->
+    <div id="ca-prob-modal" class="modal-overlay">
+      <div class="modal-card" style="max-width:720px;max-height:90vh;overflow-y:auto;">
+        <div class="modal-header"><h2 id="ca-prob-modal-title">➕ Add Problem</h2><button class="modal-close" onclick="document.getElementById('ca-prob-modal').classList.remove('show')">✕</button></div>
+        <div class="form-grid full"><div class="form-group"><label>Problem Title</label><input type="text" id="cap-title" class="builder-input" placeholder="e.g. Two Sum Secure"/></div></div>
+        <div class="form-grid">
+          <div class="form-group"><label>Difficulty</label>
+            <select id="cap-diff" class="builder-select"><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select>
+          </div>
+          <div class="form-group"><label>Marks</label><input type="number" id="cap-marks" class="builder-input" value="10" min="1"/></div>
+          <div class="form-group"><label>Time Limit (seconds)</label><input type="number" id="cap-time" class="builder-input" value="1800" min="60"/></div>
+          <div class="form-group"><label>Status</label>
+            <select id="cap-status" class="builder-select"><option value="active">Active</option><option value="inactive">Inactive</option></select>
+          </div>
+        </div>
+        <div class="form-grid full"><div class="form-group"><label>Description</label><textarea id="cap-desc" class="builder-textarea" rows="4" placeholder="Full problem statement..."></textarea></div></div>
+        <div class="form-grid full"><div class="form-group"><label>Constraints</label><textarea id="cap-constr" class="builder-textarea" rows="2" placeholder="1 ≤ n ≤ 1000"></textarea></div></div>
+        <div class="form-grid">
+          <div class="form-group"><label>Sample Input</label><textarea id="cap-sinput" class="builder-textarea" rows="3" placeholder="5"></textarea></div>
+          <div class="form-group"><label>Sample Output</label><textarea id="cap-soutput" class="builder-textarea" rows="3" placeholder="25"></textarea></div>
+        </div>
+        <div class="form-group" style="margin-bottom:16px;">
+          <label style="font-family:var(--font-mono);font-size:0.7rem;letter-spacing:2px;color:var(--neon-blue);">ALLOWED LANGUAGES</label>
+          <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;">
+            <label style="display:flex;gap:6px;align-items:center;font-size:0.9rem;"><input type="checkbox" name="cap-lang" value="python" checked/> Python</label>
+            <label style="display:flex;gap:6px;align-items:center;font-size:0.9rem;"><input type="checkbox" name="cap-lang" value="c++"/> C++</label>
+            <label style="display:flex;gap:6px;align-items:center;font-size:0.9rem;"><input type="checkbox" name="cap-lang" value="java"/> Java</label>
+            <label style="display:flex;gap:6px;align-items:center;font-size:0.9rem;"><input type="checkbox" name="cap-lang" value="javascript"/> JavaScript</label>
+            <label style="display:flex;gap:6px;align-items:center;font-size:0.9rem;"><input type="checkbox" name="cap-lang" value="c"/> C</label>
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:20px;">
+          <label style="font-family:var(--font-mono);font-size:0.7rem;letter-spacing:2px;color:var(--neon-blue);">HIDDEN TEST CASES</label>
+          <div id="cap-tcs" style="display:flex;flex-direction:column;gap:10px;margin-top:10px;"></div>
+          <button class="btn-sm secondary" onclick="addCaTestCase()" style="margin-top:10px;">+ Add Test Case</button>
+        </div>
+        <div id="cap-modal-msg" style="display:none;margin-bottom:12px;padding:10px;border-radius:8px;font-family:var(--font-mono);font-size:0.72rem;"></div>
+        <div style="display:flex;gap:12px;">
+          <button id="cap-save-btn" onclick="saveCaProblem()" class="btn-sm primary" style="flex:1;padding:14px;">💾 SAVE TO FIREBASE</button>
+          <button onclick="document.getElementById('ca-prob-modal').classList.remove('show')" class="btn-sm secondary" style="flex:1;padding:14px;">✕ Cancel</button>
+        </div>
+      </div>
+    </div>
+    <!-- CODING ARENA ADDITION END: Add Problem Modal -->
+
+    <!-- CODING ARENA ADDITION START -->
+    <style>
+    .ca-admin-tab{font-family:var(--font-mono);font-size:0.68rem;letter-spacing:2px;padding:8px 18px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text-secondary);cursor:pointer;transition:all .2s;}
+    .ca-admin-tab.active,.ca-admin-tab:hover{border-color:var(--neon-blue);color:var(--neon-blue);background:rgba(0,212,255,.07);}
+    </style>
+    <script>
+    window.switchCaTab=function(btn){const tab=btn.dataset.caTab;document.querySelectorAll('.ca-admin-tab').forEach(b=>b.classList.remove('active'));btn.classList.add('active');['problems','submissions','leaderboard'].forEach(t=>{const el=document.getElementById('ca-tab-'+t);if(el)el.style.display=t===tab?'block':'none';});};
+    window.addCaTestCase=function(){const c=document.getElementById('cap-tcs'),i=c.children.length,d=document.createElement('div');d.style.cssText='display:grid;grid-template-columns:1fr 1fr auto;gap:10px;';d.innerHTML='<div><label style="font-family:var(--font-mono);font-size:0.6rem;color:var(--text-muted);">INPUT '+(i+1)+'</label><textarea class="builder-textarea cap-tc-input" rows="2"></textarea></div><div><label style="font-family:var(--font-mono);font-size:0.6rem;color:var(--text-muted);">EXPECTED '+(i+1)+'</label><textarea class="builder-textarea cap-tc-output" rows="2"></textarea></div><button onclick="this.parentElement.remove()" style="margin-top:22px;padding:5px 9px;border-radius:6px;border:1px solid rgba(255,71,87,.4);background:rgba(255,71,87,.08);color:#ff4757;cursor:pointer;">X</button>';c.appendChild(d);};
+    window.saveCaProblem=async function(){const title=document.getElementById('cap-title').value.trim();if(!title){capMsg('Title required.',false);return;}const langs=Array.from(document.querySelectorAll('input[name="cap-lang"]:checked')).map(c=>c.value);if(!langs.length){capMsg('Select a language.',false);return;}const tcs=Array.from(document.querySelectorAll('#cap-tcs > div')).map(r=>({input:r.querySelector('.cap-tc-input')?.value||'',expectedOutput:r.querySelector('.cap-tc-output')?.value||''}));const data={title,difficulty:document.getElementById('cap-diff').value,marks:parseInt(document.getElementById('cap-marks').value)||10,timeLimitSeconds:parseInt(document.getElementById('cap-time').value)||1800,description:document.getElementById('cap-desc').value.trim(),constraints:document.getElementById('cap-constr').value.trim(),sampleInput:document.getElementById('cap-sinput').value.trim(),sampleOutput:document.getElementById('cap-soutput').value.trim(),allowedLanguages:langs,hiddenTestCases:tcs,status:document.getElementById('cap-status').value,createdAt:window.__serverTimestamp?window.__serverTimestamp():new Date()};const btn=document.getElementById('cap-save-btn');btn.textContent='Saving...';btn.disabled=true;try{const db=window.__csscDb;if(!db)throw new Error('Firebase not ready');const eid=document.getElementById('ca-prob-modal').dataset.editId;if(eid)await window.__updateDocFn(window.__doc(db,'codingProblems',eid),data);else await window.__addDoc(window.__collection(db,'codingProblems'),data);capMsg('Saved!',true);setTimeout(()=>{document.getElementById('ca-prob-modal').classList.remove('show');resetCap();},1500);}catch(e){capMsg(e.message,false);}btn.textContent='Save to Firebase';btn.disabled=false;};
+    function capMsg(t,ok){const el=document.getElementById('cap-modal-msg');el.textContent=t;el.style.color=ok?'var(--neon-green)':'#ff4757';el.style.background=ok?'rgba(0,255,136,.07)':'rgba(255,71,87,.07)';el.style.border=ok?'1px solid rgba(0,255,136,.3)':'1px solid rgba(255,71,87,.3)';el.style.display='block';}
+    function resetCap(){['cap-title','cap-desc','cap-constr','cap-sinput','cap-soutput'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});document.getElementById('cap-marks').value='10';document.getElementById('cap-time').value='1800';document.querySelectorAll('input[name="cap-lang"]').forEach(c=>c.checked=c.value==='python');document.getElementById('cap-tcs').innerHTML='';document.getElementById('cap-modal-msg').style.display='none';document.getElementById('ca-prob-modal').removeAttribute('data-edit-id');document.getElementById('ca-prob-modal-title').textContent='Add Problem';}
+    window.deleteCaProblem=async function(id){if(!confirm('Delete permanently?'))return;try{await window.__deleteDocFn(window.__doc(window.__csscDb,'codingProblems',id));}catch(e){alert(e.message);}};
+    window.toggleCaProblemStatus=async function(id,cur){try{await window.__updateDocFn(window.__doc(window.__csscDb,'codingProblems',id),{status:cur==='active'?'inactive':'active'});}catch(e){alert(e.message);}};
+    function renderCaProblems(list){const tbody=document.getElementById('ca-problems-tbody');if(!tbody)return;if(!list.length){tbody.innerHTML='<tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text-muted);">NO PROBLEMS YET</td></tr>';return;}const dc={easy:'var(--neon-green)',medium:'#ff9f43',hard:'#ff4757'};tbody.innerHTML=list.map((p,i)=>'<tr><td style="font-family:var(--font-mono);color:var(--text-muted);">#'+String(i+1).padStart(3,'0')+'</td><td style="font-weight:700;">'+p.title+'</td><td><span style="font-family:var(--font-mono);font-size:0.65rem;padding:3px 8px;border-radius:6px;color:'+(dc[p.difficulty]||'white')+';border:1px solid '+(dc[p.difficulty]||'var(--border)')+';">'+p.difficulty+'</span></td><td style="font-family:var(--font-mono);color:var(--neon-blue);">'+p.marks+'</td><td>'+(p.allowedLanguages||[]).map(l=>'<span style="font-family:var(--font-mono);font-size:0.58rem;padding:2px 6px;border:1px solid var(--border);border-radius:4px;color:var(--text-muted);">'+l+'</span>').join(' ')+'</td><td><span onclick="toggleCaProblemStatus(\''+p.id+'\',\''+p.status+'\')" style="cursor:pointer;font-family:var(--font-mono);font-size:0.65rem;padding:3px 8px;border-radius:6px;'+(p.status==='active'?'color:var(--neon-green);border:1px solid rgba(0,255,136,.4);':'color:#ff4757;border:1px solid rgba(255,71,87,.4);')+'">'+p.status+'</span></td><td><button onclick="deleteCaProblem(\''+p.id+'\')" style="padding:4px 10px;border-radius:6px;border:1px solid rgba(255,71,87,.4);background:rgba(255,71,87,.08);color:#ff4757;cursor:pointer;font-size:0.7rem;">Delete</button></td></tr>').join('');}
+    function renderCaSubs(list){const tbody=document.getElementById('ca-subs-tbody');if(!tbody)return;const fV=document.getElementById('ca-filter-verdict')?.value||'';const fD=document.getElementById('ca-filter-dept-sub')?.value||'';let f=list;if(fV)f=f.filter(s=>s.verdict===fV);if(fD)f=f.filter(s=>s.department===fD);if(!f.length){tbody.innerHTML='<tr><td colspan="11" style="text-align:center;padding:32px;color:var(--text-muted);">No submissions match filter.</td></tr>';return;}const vc=v=>v==='Accepted'?'var(--neon-green)':v==='Partial'?'#ff9f43':'#ff4757';tbody.innerHTML=f.map((s,i)=>'<tr><td style="font-family:var(--font-mono);color:var(--text-muted);">#'+String(i+1).padStart(3,'0')+'</td><td style="font-weight:700;">'+(s.studentName||'?')+'</td><td style="font-size:0.78rem;">'+(s.email||'?')+'</td><td style="font-family:var(--font-mono);color:var(--neon-blue);">'+(s.department||'?')+'</td><td>'+(s.problemTitle||'?')+'</td><td style="font-family:var(--font-mono);">'+(s.language||'?')+'</td><td style="font-family:var(--font-mono);font-weight:700;color:'+vc(s.verdict)+'">'+(s.verdict||'?')+'</td><td style="font-family:var(--font-mono);color:var(--neon-blue);">'+(s.score||0)+'</td><td style="font-family:var(--font-mono);">'+(s.testCasesPassed||0)+'/'+(s.totalTestCases||0)+'</td><td style="font-size:0.72rem;color:var(--text-muted);">'+(s.submittedAt?.seconds?new Date(s.submittedAt.seconds*1000).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'?')+'</td><td><details><summary style="cursor:pointer;font-size:0.7rem;color:var(--text-muted);">View</summary><pre style="font-size:0.65rem;background:rgba(0,0,0,.4);padding:8px;border-radius:6px;color:var(--neon-green);max-width:240px;overflow:auto;white-space:pre-wrap;">'+(s.code||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</pre></details></td></tr>').join('');}
+    function renderCaLeaderboard(subs){const byS={};subs.forEach(s=>{if(s.verdict!=='Accepted')return;const k=s.email||s.studentName||'?';if(!byS[k])byS[k]={name:s.studentName,dept:s.department,probs:new Set(),score:0};byS[k].probs.add(s.problemId);byS[k].score+=(s.score||0);});const ranked=Object.values(byS).sort((a,b)=>b.score-a.score);const tbody=document.getElementById('ca-leaderboard-tbody');if(!tbody)return;if(!ranked.length){tbody.innerHTML='<tr><td colspan="5" style="text-align:center;padding:40px;color:var(--text-muted);">No accepted submissions yet.</td></tr>';return;}tbody.innerHTML=ranked.map((r,i)=>'<tr><td style="font-family:var(--font-mono);font-weight:900;color:'+(i===0?'#ffd700':i===1?'#c0c0c0':i===2?'#cd7f32':'var(--text-muted)')+';">'+(i===0?'Gold':i===1?'Silver':i===2?'Bronze':'#'+String(i+1).padStart(2,'0'))+'</td><td style="font-weight:700;">'+(r.name||'?')+'</td><td style="font-family:var(--font-mono);color:var(--neon-blue);">'+(r.dept||'?')+'</td><td style="font-family:var(--font-mono);color:var(--neon-green);font-weight:700;">'+r.probs.size+'</td><td style="font-family:var(--font-mono);font-weight:900;color:var(--neon-blue);">'+r.score+'</td></tr>').join('');}
+    window.exportCaSubmissionsCSV=function(){const subs=window.__caAllSubs||[];if(!subs.length){alert('No data.');return;}const cols=['studentName','email','department','problemTitle','language','verdict','score','testCasesPassed','totalTestCases'];const csv=[cols.join(','),...subs.map(s=>cols.map(c=>'"'+(s[c]||'')+'"').join(','))].join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='cssc_coding_submissions.csv';a.click();};
+    ['ca-filter-verdict','ca-filter-dept-sub'].forEach(id=>{document.getElementById(id)?.addEventListener('change',()=>{if(window.__caAllSubs)renderCaSubs(window.__caAllSubs);});});
+    window.__renderCaProblems=renderCaProblems;window.__renderCaSubs=renderCaSubs;window.__renderCaLeaderboard=renderCaLeaderboard;
+    </script>
+    <script type="module">
+    import { getApps, initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+    import { getFirestore, collection, onSnapshot, orderBy, query, addDoc, doc, deleteDoc, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+    const cfg={apiKey:'AIzaSyBDzUCgdQ2go81-Z7t-Ky7_wNBQryAUC7Q',authDomain:'cssc-quizes-system.firebaseapp.com',projectId:'cssc-quizes-system',storageBucket:'cssc-quizes-system.firebasestorage.app',messagingSenderId:'499593375023',appId:'1:499593375023:web:836a3ea31fe9a1c29105da'};
+    const app=getApps().find(a=>a.name==='[DEFAULT]')||initializeApp(cfg);
+    const db=getFirestore(app);
+    window.__updateDocFn=updateDoc;window.__deleteDocFn=deleteDoc;
+    if(!window.__serverTimestamp)window.__serverTimestamp=serverTimestamp;
+    if(!window.__addDoc)window.__addDoc=addDoc;if(!window.__collection)window.__collection=collection;if(!window.__doc)window.__doc=doc;if(!window.__csscDb)window.__csscDb=db;
+    onSnapshot(query(collection(db,'codingProblems'),orderBy('createdAt','desc')),snap=>{const list=[];snap.forEach(d=>list.push({id:d.id,...d.data()}));window.__caAllProblems=list;if(window.__renderCaProblems)window.__renderCaProblems(list);});
+    onSnapshot(query(collection(db,'codingSubmissions'),orderBy('submittedAt','desc')),snap=>{const subs=[];snap.forEach(d=>subs.push({id:d.id,...d.data()}));window.__caAllSubs=subs;if(window.__renderCaSubs)window.__renderCaSubs(subs);if(window.__renderCaLeaderboard)window.__renderCaLeaderboard(subs);});
+    </script>
+    <!-- CODING ARENA ADDITION END -->
+
+</body>
+</html>
